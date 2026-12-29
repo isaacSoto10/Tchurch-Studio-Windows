@@ -1,8 +1,15 @@
 name: Windows x64
 on:
   workflow_dispatch:
+    inputs:
+      desktop_run:
+        description: 'Reutilizar una compilación idéntica de Windows (opcional, número de ejecución)'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
+  actions: read
 jobs:
   studio:
     runs-on: windows-2025-vs2026
@@ -11,6 +18,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Preparar el entorno
         shell: pwsh
         run: |
@@ -20,7 +28,28 @@ jobs:
           Get-PSDrive -Name D
           Get-Command iscc,makensis,cl,ffmpeg -ErrorAction SilentlyContinue
           Get-ChildItem "C:/Program Files (x86)" -Name | Where-Object {$_ -match "Inno|NSIS"}
+      - name: Comprobar y recuperar el ejecutable ya compilado
+        if: inputs.desktop_run != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ inputs.desktop_run }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:REUSE -notmatch '^[0-9]{6,14}$') {throw 'Revisión no válida'}
+          $original = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:REUSE" | ConvertFrom-Json
+          if ($original.event -ne 'workflow_dispatch' -or $original.head_repository.full_name -ne $env:GITHUB_REPOSITORY -or $original.head_branch -ne 'main' -or $original.path -ne '.github/workflows/windows.yml') {throw 'La compilación no procede de la rama principal de este proyecto.'}
+          $base = $original.head_sha
+          git merge-base --is-ancestor $base HEAD
+          git diff --exit-code $base HEAD -- src assets patches data tools/prepare.py tools/engine.ps1 tests/Commands.cpp tests/StudioTest.cpp
+          gh run download "$env:REUSE" --name Diagnostico-Windows --dir diagnostics-in
+          7z x -y -bso0 -bsp0 diagnostics-in/desktop.zip
+          $release = '.engine/build_x64/frontend/Release'
+          New-Item -Type Directory -Path $release -Force | Out-Null
+          Copy-Item diagnostics-in/studio-validation.dll,diagnostics-in/studio-commands.exe $release
       - name: Compilar estudio nativo
+        if: inputs.desktop_run == ''
         shell: pwsh
         run: ./tools/engine.ps1
       - name: Instalar reconocimiento local de voz

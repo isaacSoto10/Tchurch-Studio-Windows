@@ -21,7 +21,16 @@ try {
   if (!$ConfigureOnly) {
     cmake --build --preset windows-x64 --config Release --target PrepararMedio Escucha ChatRelay --parallel 4 -- /nologo /verbosity:minimal
     cmake --build --preset windows-x64 --config Release --parallel 4 -- /nologo /verbosity:minimal
-    cmake --install build_x64 --prefix "$Root/dist" --config Release --component Runtime
+    # CMake places SHARED_LIBRARY runtime DLLs in the default component on Windows.
+    # The named Runtime component contains the plugins, but omits obs.dll and the frontend API.
+    cmake --install build_x64 --prefix "$Root/dist" --config Release
+    foreach ($dll in @('obs.dll','obs-frontend-api.dll','obs-scripting.dll','libobs-opengl.dll','libobs-d3d11.dll','libobs-winrt.dll')) {
+      if (!(Test-Path "$Root/dist/bin/64bit/$dll")) {
+        $runtime = "$Src/build_x64/rundir/Release/bin/64bit/$dll"
+        if (!(Test-Path $runtime)) { throw "El motor no instaló $dll" }
+        Copy-Item $runtime "$Root/dist/bin/64bit/$dll" -Force
+      }
+    }
     $tls = Get-ChildItem "$Src/.deps" -Recurse -File -Filter 'qschannelbackend.dll' | Where-Object { $_.FullName -match 'qt6-.*-x64' } | Select-Object -First 1
     if (!$tls) {throw 'Falta la biblioteca de conexión segura de Qt para Windows.'}
     New-Item -ItemType Directory -Force "$Root/dist/bin/64bit/tls" | Out-Null
