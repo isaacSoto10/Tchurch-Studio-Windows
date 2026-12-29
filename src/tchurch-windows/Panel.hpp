@@ -46,89 +46,109 @@ QWidget#tcPanel QScrollBar::add-page:vertical,QWidget#tcPanel QScrollBar::sub-pa
 QWidget#tcPanel QToolTip{background:#252430;color:white;border:1px solid #565575}
 )CSS");
 }
-inline QLabel *label(QBoxLayout *l,const QString &text,const char *role="muted",bool wrap=true)
+inline QLabel *label(QBoxLayout *l, const QString &text, const char *role = "muted", bool wrap = true)
 {
-	auto *w=new QLabel(text);
+	auto *w = new QLabel(text);
 	w->setTextFormat(Qt::PlainText);
-	w->setProperty("role",role);
+	w->setProperty("role", role);
 	w->setWordWrap(wrap);
-	w->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+	w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
 	l->addWidget(w);
 	return w;
 }
 inline QHBoxLayout *row(QBoxLayout *l)
 {
-	auto *r=new QHBoxLayout;r->setSpacing(6);l->addLayout(r);return r;
+	auto *r = new QHBoxLayout;
+	r->setSpacing(6);
+	l->addLayout(r);
+	return r;
 }
-inline QPushButton *button(QBoxLayout *l,const QString &text,const std::function<void()> &handler,const char *role="normal")
+inline QPushButton *button(QBoxLayout *l, const QString &text, const std::function<void()> &handler,
+			   const char *role = "normal")
 {
-	auto *b=new QPushButton(text);
-	b->setProperty("role",role);
+	auto *b = new QPushButton(text);
+	b->setProperty("role", role);
 	b->setAutoDefault(false);
 	b->setCursor(Qt::PointingHandCursor);
-	b->setSizePolicy(QSizePolicy::MinimumExpanding,QSizePolicy::Fixed);
-	if (handler) QObject::connect(b,&QPushButton::clicked,b,handler);
+	b->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
+	if (handler) {
+		QObject::connect(b, &QPushButton::clicked, b, handler);
+	}
 	l->addWidget(b);
 	return b;
 }
-inline QLineEdit *input(QBoxLayout *l,const QString &placeholder,int len=180)
+inline QLineEdit *input(QBoxLayout *l, const QString &placeholder, int len = 180)
 {
-	auto *field=new QLineEdit;
+	auto *field = new QLineEdit;
 	field->setPlaceholderText(placeholder);
 	field->setAccessibleName(placeholder);
 	field->setMaxLength(len);
 	field->setMinimumHeight(22);
 	field->setClearButtonEnabled(true);
-	l->addWidget(field,1);
+	l->addWidget(field, 1);
 	return field;
 }
 inline QScrollArea *sheet(QVBoxLayout *&l)
 {
-	auto *scroll=new QScrollArea;
+	auto *scroll = new QScrollArea;
 	scroll->setWidgetResizable(true);
 	scroll->setFrameShape(QFrame::NoFrame);
 	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	auto *body=new QWidget;
+	auto *body = new QWidget;
 	body->setObjectName("tcSheet");
-	l=new QVBoxLayout(body);
+	l = new QVBoxLayout(body);
 	l->setAlignment(Qt::AlignTop);
-	l->setContentsMargins(0,9,5,5);
+	l->setContentsMargins(0, 9, 5, 5);
 	l->setSpacing(7);
 	scroll->setWidget(body);
 	return scroll;
 }
-inline void showDock(QMainWindow *main, QDockWidget *dock, int width=322)
+inline void showDock(QMainWindow *main, QDockWidget *dock, int width = 322)
 {
 	if (!dock->isFloating()) {
 		// Compact notebooks retain the stage. Secondary tools take the place of the left menu.
-		if (main->width()<1480)
-			if (auto *tools=main->findChild<QDockWidget *>("tcProductionDock")) tools->hide();
-		main->addDockWidget(Qt::RightDockWidgetArea,dock);
+		if (main->width() < 1480) {
+			if (auto *tools = main->findChild<QDockWidget *>("tcProductionDock")) {
+				tools->hide();
+			}
+		}
+		main->addDockWidget(Qt::RightDockWidgetArea, dock);
 	}
 	dock->show();
 	dock->raise();
-	if (!dock->isFloating()) main->resizeDocks({dock},{width},Qt::Horizontal);
+	if (!dock->isFloating()) {
+		main->resizeDocks({dock}, {width}, Qt::Horizontal);
+	}
 }
-inline QVBoxLayout *body(QWidget *page,int margin=12)
+inline QVBoxLayout *body(QWidget *page, int margin = 12)
 {
 	page->setObjectName("tcPanel");
-	page->setAttribute(Qt::WA_StyledBackground,true);
+	page->setAttribute(Qt::WA_StyledBackground, true);
 	page->setStyleSheet(style());
-	auto *l=new QVBoxLayout(page);l->setContentsMargins(margin,margin,margin,margin);l->setSpacing(8);return l;
+	auto *l = new QVBoxLayout(page);
+	l->setContentsMargins(margin, margin, margin, margin);
+	l->setSpacing(8);
+	return l;
 }
-inline void header(QBoxLayout *l,QDockWidget *dock,const QString &name)
+inline void header(QBoxLayout *l, QDockWidget *dock, const QString &name)
 {
-	auto *top=row(l);auto *title=label(top,name,"title",false);top->setStretchFactor(title,1);
-	auto *floatButton=button(top,"Separar",[dock]{dock->setFloating(!dock->isFloating());},"quiet");
-	floatButton->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Fixed);
-	QObject::connect(dock,&QDockWidget::topLevelChanged,floatButton,[floatButton](bool floating){floatButton->setText(floating?"Acoplar":"Separar");});
-	auto *close=button(top,"×",[dock]{dock->hide();},"quiet");close->setFixedWidth(25);close->setAccessibleName("Cerrar "+name);
+	auto *top = row(l);
+	auto *title = label(top, name, "title", false);
+	top->setStretchFactor(title, 1);
+	auto *floatButton = button(top, "Separar", [dock] { dock->setFloating(!dock->isFloating()); }, "quiet");
+	floatButton->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+	QObject::connect(dock, &QDockWidget::topLevelChanged, floatButton,
+			 [floatButton](bool floating) { floatButton->setText(floating ? "Acoplar" : "Separar"); });
+	auto *close = button(top, "×", [dock] { dock->hide(); }, "quiet");
+	close->setFixedWidth(25);
+	close->setAccessibleName("Cerrar " + name);
 }
 inline void titleless(QDockWidget *dock)
 {
-	auto *bar=new QWidget(dock);bar->setFixedHeight(1);dock->setTitleBarWidget(bar);
-	QObject::connect(dock,&QDockWidget::topLevelChanged,dock,[dock,bar](bool floating){
-		dock->setTitleBarWidget(floating ? nullptr : bar);
-	});
+	auto *bar = new QWidget(dock);
+	bar->setFixedHeight(1);
+	dock->setTitleBarWidget(bar);
+	QObject::connect(dock, &QDockWidget::topLevelChanged, dock,
+			 [dock, bar](bool floating) { dock->setTitleBarWidget(floating ? nullptr : bar); });
 }
-}
+} // namespace tcwin::ui

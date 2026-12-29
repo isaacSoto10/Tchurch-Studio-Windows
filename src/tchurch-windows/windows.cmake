@@ -13,15 +13,17 @@ target_include_directories(obs-studio PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tchur
 target_compile_definitions(obs-studio PRIVATE NOMINMAX)
 target_compile_options(obs-studio PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
 
-find_package(FFmpeg REQUIRED COMPONENTS avformat avcodec avutil swscale)
+find_package(FFmpeg REQUIRED COMPONENTS avformat avcodec avutil swscale swresample)
 add_executable(PrepararMedio
     tchurch-windows/PrepararMedio.cpp
     tchurch-windows/Slides.cpp
     tchurch-windows/Cut.cpp
+    tchurch-windows/ClipExport.cpp
+    tchurch-windows/FrameFocus.cpp
 )
 target_compile_definitions(PrepararMedio PRIVATE NOMINMAX)
 target_compile_options(PrepararMedio PRIVATE /utf-8)
-target_link_libraries(PrepararMedio PRIVATE Qt::Core Qt::Gui FFmpeg::avformat FFmpeg::avcodec FFmpeg::avutil FFmpeg::swscale windowsapp)
+target_link_libraries(PrepararMedio PRIVATE Qt::Core Qt::Gui FFmpeg::avformat FFmpeg::avcodec FFmpeg::avutil FFmpeg::swscale FFmpeg::swresample windowsapp)
 install(TARGETS PrepararMedio RUNTIME DESTINATION "bin/64bit" COMPONENT Runtime)
 add_dependencies(obs-studio PrepararMedio)
 
@@ -32,7 +34,7 @@ if(TCHURCH_VALIDATE)
   target_include_directories(studio-validation PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
   target_compile_definitions(studio-validation PRIVATE NOMINMAX)
   target_compile_options(studio-validation PRIVATE /utf-8)
-  target_link_libraries(studio-validation PRIVATE OBS::libobs OBS::frontend-api Qt::Widgets Qt::Core Qt::Gui)
+  target_link_libraries(studio-validation PRIVATE OBS::libobs OBS::frontend-api Qt::Widgets Qt::Core Qt::Gui Qt::Network)
 endif()
 
 if(TCHURCH_VALIDATE)
@@ -70,3 +72,4 @@ target_link_libraries(obs-studio PRIVATE ole32 uuid)
 target_sources(obs-studio PRIVATE tchurch-windows/Outputs.cpp)
 target_sources(obs-studio PRIVATE tchurch-windows/Guests.cpp)
 target_sources(obs-studio PRIVATE tchurch-windows/Music.cpp)
+target_sources(obs-studio PRIVATE tchurch-windows/Portal.cpp tchurch-windows/Prompter.cpp)

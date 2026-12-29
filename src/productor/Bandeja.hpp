@@ -326,6 +326,7 @@ class Bandeja final : public QObject {
                 w->installEventFilter(this);
             }
         };
+        escuchar(main);
         escuchar(strip);
         escuchar(banda);
         if (scroll)
@@ -360,6 +361,8 @@ class Bandeja final : public QObject {
     bool eventFilter(QObject *w, QEvent *e) override {
         if (e->type() == QEvent::DragEnter || e->type() == QEvent::DragMove || e->type() == QEvent::Drop) {
             auto *drop = static_cast<QDropEvent *>(e);
+            if (w == main && (!agregarBtn || !agregarBtn->isVisible() || archivosDe(drop->mimeData()).isEmpty()))
+                return false;
             if (!drop->mimeData()->hasUrls() || !(drop->possibleActions() & Qt::CopyAction))
                 return false;
             drop->setDropAction(Qt::CopyAction);

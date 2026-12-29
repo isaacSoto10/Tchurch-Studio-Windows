@@ -22,6 +22,20 @@ try {
     cmake --build --preset windows-x64 --config Release --target PrepararMedio Escucha ChatRelay --parallel 4 -- /nologo /verbosity:minimal
     cmake --build --preset windows-x64 --config Release --parallel 4 -- /nologo /verbosity:minimal
     cmake --install build_x64 --prefix "$Root/dist" --config Release --component Runtime
+    $tls = Get-ChildItem "$Src/.deps" -Recurse -File -Filter 'qschannelbackend.dll' | Where-Object { $_.FullName -match 'qt6-.*-x64' } | Select-Object -First 1
+    if (!$tls) {throw 'Falta la biblioteca de conexión segura de Qt para Windows.'}
+    New-Item -ItemType Directory -Force "$Root/dist/bin/64bit/tls" | Out-Null
+    Copy-Item $tls.FullName "$Root/dist/bin/64bit/tls/qschannelbackend.dll" -Force
+    $legal = "$Root/dist/data/tchurch/legal"
+    foreach ($dep in Get-ChildItem "$Src/.deps" -Directory) {
+      if (Test-Path "$dep/licenses") {
+        Copy-Item "$dep/licenses" "$legal/$($dep.Name)" -Recurse -Force
+      }
+      if ($dep.Name -like 'cef*' -and (Test-Path "$dep/LICENSE.txt")) {
+        Copy-Item "$dep/LICENSE.txt" "$legal/CEF.txt" -Force
+      }
+    }
+    Copy-Item "$Src/plugins/obs-browser/COPYING" "$legal/obs-browser.txt" -Force
     if (!$env:GITHUB_ACTIONS) {python "$Root/tools/voice.py" "$Root/dist/data/tchurch/speech"}
   }
 } finally {Pop-Location}

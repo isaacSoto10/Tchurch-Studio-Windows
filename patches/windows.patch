@@ -389,6 +389,32 @@ index fbbcc37..a8cd30d 100644
  
  	SetCurrentScene(scene, true);
  
+diff --git a/frontend/widgets/OBSBasic_SysTray.cpp b/frontend/widgets/OBSBasic_SysTray.cpp
+index d2a2c3a..5f652eb 100644
+--- a/frontend/widgets/OBSBasic_SysTray.cpp
++++ b/frontend/widgets/OBSBasic_SysTray.cpp
+@@ -27,10 +27,10 @@ void OBSBasic::SystemTrayInit()
+ 	QIcon trayIconFile = QIcon(":/res/images/obs_macos.svg");
+ 	trayIconFile.setIsMask(true);
+ #else
+-	QIcon trayIconFile = QIcon(":/res/images/obs.png");
++	QIcon trayIconFile = QIcon(":/tchurch/Studio.ico");
+ #endif
+ 	trayIcon = new QSystemTrayIcon(QIcon::fromTheme("obs-tray", trayIconFile), this);
+-	trayIcon->setToolTip("OBS Studio");
++	trayIcon->setToolTip("Tchurch Studio");
+ 
+ 	trayMenu = new QMenu(this);
+ 
+@@ -102,7 +102,7 @@ void OBSBasic::SysTrayNotify(const QString &text, QSystemTrayIcon::MessageIcon n
+ {
+ 	if (trayIcon && trayIcon->isVisible() && QSystemTrayIcon::supportsMessages()) {
+ 		QSystemTrayIcon::MessageIcon icon = QSystemTrayIcon::MessageIcon(n);
+-		trayIcon->showMessage("OBS Studio", text, icon, 10000);
++		trayIcon->showMessage("Tchurch Studio", text, icon, 10000);
+ 	}
+ }
+ 
 diff --git a/libobs/util/platform-windows.c b/libobs/util/platform-windows.c
 index df4efb7..45859a2 100644
 --- a/libobs/util/platform-windows.c

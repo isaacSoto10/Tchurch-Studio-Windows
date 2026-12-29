@@ -6,28 +6,37 @@
 
 namespace tcwin {
 namespace {
-std::wstring target(const QString &name) {return ("TchurchStudioBroadcast/"+name).toStdWString();}
+std::wstring target(const QString &name)
+{
+	return ("TchurchStudioBroadcast/" + name).toStdWString();
 }
+} // namespace
 QByteArray secret(const QString &name)
 {
-	PCREDENTIALW record=nullptr;
-	if (!CredReadW(target(name).c_str(),CRED_TYPE_GENERIC,0,&record)) return {};
-	QByteArray data(reinterpret_cast<const char *>(record->CredentialBlob),qsizetype(record->CredentialBlobSize));
-	SecureZeroMemory(record->CredentialBlob,record->CredentialBlobSize);
+	PCREDENTIALW record = nullptr;
+	if (!CredReadW(target(name).c_str(), CRED_TYPE_GENERIC, 0, &record)) {
+		return {};
+	}
+	QByteArray data(reinterpret_cast<const char *>(record->CredentialBlob), qsizetype(record->CredentialBlobSize));
+	SecureZeroMemory(record->CredentialBlob, record->CredentialBlobSize);
 	CredFree(record);
 	return data;
 }
-bool setSecret(const QString &name,const QByteArray &value)
+bool setSecret(const QString &name, const QByteArray &value)
 {
-	auto key=target(name);
-	if (value.isEmpty()) return CredDeleteW(key.c_str(),CRED_TYPE_GENERIC,0) || GetLastError()==ERROR_NOT_FOUND;
-	if (value.size()>CRED_MAX_CREDENTIAL_BLOB_SIZE) return false;
+	auto key = target(name);
+	if (value.isEmpty()) {
+		return CredDeleteW(key.c_str(), CRED_TYPE_GENERIC, 0) || GetLastError() == ERROR_NOT_FOUND;
+	}
+	if (value.size() > CRED_MAX_CREDENTIAL_BLOB_SIZE) {
+		return false;
+	}
 	CREDENTIALW entry{};
-	entry.Type=CRED_TYPE_GENERIC;
-	entry.TargetName=key.data();
-	entry.Persist=CRED_PERSIST_LOCAL_MACHINE;
-	entry.CredentialBlobSize=DWORD(value.size());
-	entry.CredentialBlob=reinterpret_cast<LPBYTE>(const_cast<char *>(value.constData()));
-	return CredWriteW(&entry,0)!=FALSE;
+	entry.Type = CRED_TYPE_GENERIC;
+	entry.TargetName = key.data();
+	entry.Persist = CRED_PERSIST_LOCAL_MACHINE;
+	entry.CredentialBlobSize = DWORD(value.size());
+	entry.CredentialBlob = reinterpret_cast<LPBYTE>(const_cast<char *>(value.constData()));
+	return CredWriteW(&entry, 0) != FALSE;
 }
-}
+} // namespace tcwin

@@ -6,7 +6,7 @@ Push-Location $Root
 try {
   New-Item -Force -ItemType Directory -Path cache,artifacts | Out-Null
   $dist = (Resolve-Path dist).Path
-  $needed = @('bin/64bit/TchurchStudio.exe','bin/64bit/PrepararMedio.exe','bin/64bit/obs.dll','bin/64bit/ChatRelay.exe',
+  $needed = @('bin/64bit/TchurchStudio.exe','bin/64bit/PrepararMedio.exe','bin/64bit/obs.dll','bin/64bit/tls/qschannelbackend.dll','bin/64bit/ChatRelay.exe',
               'data/tchurch/speech/Escucha.exe','data/tchurch/speech/libvosk.dll','data/tchurch/speech/es/am/final.mdl',
               'obs-plugins/64bit/win-dshow.dll','obs-plugins/64bit/win-capture.dll','obs-plugins/64bit/win-wasapi.dll',
               'obs-plugins/64bit/obs-ffmpeg.dll','obs-plugins/64bit/obs-browser.dll','data/tchurch/RV1909.json',
@@ -19,6 +19,7 @@ try {
   Get-ChildItem $dist -Recurse -File | Where-Object {$_.Extension -in @('.pdb','.lib','.exp','.ilk')} | Remove-Item
   Copy-Item LICENSE "$dist/LICENSE.txt" -Force
   Copy-Item README.md "$dist/LEEME.md" -Force
+  if (Test-Path "PRIMEROS-PASOS.txt") { Copy-Item PRIMEROS-PASOS.txt "$dist/PRIMEROS-PASOS.txt" -Force }
   if (Test-Path NOTICE.md) {Copy-Item NOTICE.md "$dist/NOTICE.md" -Force}
   $redist = "$Root/cache/vc_redist.x64.exe"
   if (!(Test-Path $redist)) {

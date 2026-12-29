@@ -9,6 +9,6 @@ QByteArray secret(const QString &name);
 bool setSecret(const QString &name, const QByteArray &value);
 bool cloudConfigured();
 void cloudSettings(QWidget *parent);
-using Answer = std::function<void(QString,QString)>;
+using Answer = std::function<void(QString, QString)>;
 void ask(QObject *context, const QString &question, bool chat, Answer answer);
-}
+} // namespace tcwin

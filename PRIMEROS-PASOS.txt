@@ -1,0 +1,39 @@
+TCHURCH STUDIO TRANSMISIÓN
+Primer ensayo en Windows 11 · Intel o AMD de 64 bits
+
+1. Abre Tchurch Studio Transmisión desde Inicio o el escritorio. En la
+   pantalla de inicio, pulsa Grabar sin emitir o Volver al editor.
+
+2. Pulsa Cámara y Micrófono en la barra inferior y selecciona tus equipos.
+   Si Windows pregunta, permite el acceso solo a los dispositivos que usarás.
+
+3. En Audio, elige Sin audífonos o Con audífonos y revisa Salidas.
+   Programa envía la fuente a la pista 1, la mezcla del directo y del ensayo
+   con la configuración inicial. Oír controla la escucha en tu equipo.
+   La cámara virtual solo lleva video.
+
+4. Arrastra una foto, un video, una presentación o un audio a la fila
+   inferior. La importación no cambia el plano. Pulsa la tarjeta para
+   mostrarla y otra vez para retirarla. Los audios se abren en Música.
+   Los PDF se leen directamente. Para PPT, PPTX y ODP instala LibreOffice
+   o exporta la presentación como PDF.
+
+5. Abre Productor IA y escribe «Juan 3:16». Pulsa Quitar gráfico.
+   Para probar la voz, elige Escuchar y di «Productor, pon fuego».
+   En Automático, prueba «un fuerte aplauso» o «leamos Juan tres dieciséis».
+   Di «deja de escuchar» para detenerlo. No hace falta una clave para esto.
+
+6. En Chat, pulsa Ensayo. Usa Mostrar y Quitar con un comentario de ejemplo.
+   Los mensajes simulados se quedan en el equipo. Todo lo que muestres
+   en Programa sí puede quedar en una grabación o en la cámara virtual.
+
+7. Comprueba que el encabezado diga FUERA DEL AIRE. Pulsa Grabar, habla
+   unos segundos y pulsa Detener. Busca el video en Inicio o en la carpeta
+   Videos de tu usuario, dentro de Tchurch Studio.
+
+Para el primer ensayo puedes dejar Destinos vacío. Transmitir es una acción
+distinta y pide confirmación en la mesa guiada. No compartas tus claves
+ni tus enlaces privados de invitados o de chat.
+
+Descargas y documentación
+https://github.com/isaacSoto10/Tchurch-Studio-Windows

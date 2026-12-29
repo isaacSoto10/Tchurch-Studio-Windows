@@ -6,6 +6,7 @@ namespace tcwin {
 class ProgramOutput {
 	struct State;
 	std::unique_ptr<State> state;
+
 public:
 	enum class Result { Idle, Connecting, Ready, Failed };
 	ProgramOutput();
@@ -19,4 +20,4 @@ public:
 	QString endpoint() const;
 };
 QString defaultEndpoint();
-}
+} // namespace tcwin

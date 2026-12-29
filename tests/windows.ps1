@@ -72,6 +72,11 @@ try {
   Invoke-Worker 'ensayo.mkv' 'video' 'av' 'video'
   & "$bin\PrepararMedio.exe" "$test\ensayo.mkv" "$test\clip.mkv" clip 0 2300
   Invoke-Worker 'clip.mkv' 'recorte' 'av' 'video'
+  & "$bin\PrepararMedio.exe" "$test\ensayo.mkv" "$test\frame.png" frame 200
+  & "$bin\PrepararMedio.exe" "$test\ensayo.mkv" "$test\vertical.mp4" encode 0 1900 50
+  $check = & "$bin\PrepararMedio.exe" "$test\vertical.mp4" "$test\vertical.png" av | ConvertFrom-Json
+  if ($check.w -ne 720 -or $check.h -ne 1280) {throw "Exportación vertical incorrecta"}
+  Write-Host "PASS Clip MP4 9:16"
   Add-Type -AssemblyName System.Drawing
   $bitmap = [System.Drawing.Bitmap]::new("$test\video.png")
   try {
@@ -83,7 +88,7 @@ try {
 } finally {
   if ($proc -and !$proc.HasExited) {Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue}
   Remove-Item $plugin -Force -ErrorAction SilentlyContinue
-  foreach ($name in 'inicio.png','studio.png','foto-estudio.png','video.png','segunda.png','checks.txt','productor.png','audio.png','chat.png') {
+  foreach ($name in 'inicio.png','studio.png','foto-estudio.png','video.png','segunda.png','checks.txt','productor.png','audio.png','chat.png','musica.png','vertical.png') {
     if (Test-Path "$test\$name") { Copy-Item "$test\$name" $evidence }
   }
   if (Test-Path "$test\checks.txt") { Get-Content "$test\checks.txt" }

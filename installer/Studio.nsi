@@ -95,6 +95,7 @@ Section "Tchurch Studio" main
   ${EndIf}
   SetOutPath "$INSTDIR\bin\64bit"
   CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\${EXE}"
+  CreateShortcut "$SMPROGRAMS\Guía de Tchurch Studio.lnk" "$INSTDIR\PRIMEROS-PASOS.txt"
   CreateShortcut "$DESKTOP\${PRODUCT}.lnk" "$INSTDIR\${EXE}"
 SectionEnd
 
@@ -105,6 +106,7 @@ Section "Uninstall"
   ExecWait '"$SYSDIR\regsvr32.exe" /u /s "$INSTDIR\${CAMERA}64.dll"'
   ${EnableX64FSRedirection}
   ExecWait '"$SYSDIR\regsvr32.exe" /u /s "$INSTDIR\${CAMERA}32.dll"'
+  Delete "$SMPROGRAMS\Guía de Tchurch Studio.lnk"
   Delete "$SMPROGRAMS\${PRODUCT}.lnk"
   Delete "$DESKTOP\${PRODUCT}.lnk"
   !include "..\cache\files.nsh"
