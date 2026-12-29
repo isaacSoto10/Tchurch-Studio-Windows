@@ -1,0 +1,14 @@
+/.engine/
+/dist/
+/artifacts/
+/tools/bin/
+/cache/
+*.user
+*.pdb
+*.dmp
+*.log
+*.env
+.env*
+.venv/
+__pycache__/
+.DS_Store

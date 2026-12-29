@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[CmdletBinding()]
+param([switch]$ConfigureOnly)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$Root = (Resolve-Path "$PSScriptRoot/..").Path
+$Src = Join-Path $Root .engine
+$pin = 'ba2f32bdf791005443988a4955e963663e16b1ed'
+if (!(Test-Path "$Src/.git")) {
+  git -c core.longpaths=true clone --depth 1 --branch 32.2.2 --no-checkout https://github.com/obsproject/obs-studio.git $Src
+  git -C $Src -c core.autocrlf=false checkout --detach $pin
+}
+if ((git -C $Src rev-parse HEAD) -ne $pin) {throw 'La revisión del motor no coincide.'}
+git -C $Src -c core.autocrlf=false -c core.longpaths=true submodule update --init --recursive --depth 1 --jobs 4
+Push-Location $Src
+try {
+  cmake --version
+  cmake --preset windows-x64 -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DENABLE_AUTOUPDATE=OFF
+  if (!$ConfigureOnly) {
+    cmake --build --preset windows-x64 --config Release --parallel 4 -- /nologo /verbosity:minimal
+    cmake --install build_x64 --prefix "$Root/dist" --config Release
+  }
+} finally {Pop-Location}
