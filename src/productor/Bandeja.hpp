@@ -97,7 +97,6 @@ class Bandeja final : public QObject {
     QPointer<QWidget> banda;
     QPointer<QToolButton> agregarBtn, musica;
     QPointer<QScrollArea> scroll;
-    QPointer<QMenu> menuAnterior;
     QHBoxLayout *fila = nullptr;
     QList<Ref> items;
     Ref destacado, enProceso;
@@ -302,62 +301,6 @@ class Bandeja final : public QObject {
         card->show();
         dimension();
     }
-    void menuMusica() {
-        if (!musica || !musica->menu() || grupo.isEmpty())
-            return;
-        auto *menu = musica->menu();
-        const auto importados = biblioteca.importados(grupo);
-        const auto canal = grupo;
-        if (menuAnterior)
-            menuAnterior->deleteLater();
-        const auto prev = menu->actions();
-        // Keep the studio's own actions. Reorder the existing QAction objects, not the tracks
-        // in the user's file. The studio continues to own playback, volume and selection.
-        QSet<QString> nombres;
-        for (auto item : importados)
-            nombres.insert(item.toObject()["title"].toString());
-        if (!nombres.isEmpty()) {
-            QAction *antes = nullptr;
-            for (auto *a : prev)
-                if (a->isCheckable() && !nombres.contains(a->text())) {
-                    antes = a;
-                    break;
-                }
-            if (antes) {
-                bool agregado = false;
-                for (auto *a : prev)
-                    if (a->isCheckable() && nombres.contains(a->text())) {
-                        menu->insertAction(antes, a);
-                        agregado = true;
-                    }
-                if (agregado)
-                    menu->insertSeparator(antes);
-            }
-        }
-        menu->addSeparator();
-        menu->addAction("Añadir audios…", this, [this] { abrir(true); });
-        if (importados.isEmpty())
-            return;
-        auto *quitar = menu->addMenu("Retirar de Música");
-        menuAnterior = quitar;
-        for (const auto &e : importados) {
-            const auto data = e.toObject();
-            const auto ruta = data.value("path").toString();
-            quitar->addAction(data.value("title").toString(), this, [this, canal, ruta] {
-                if (canal != grupo)
-                    return;
-                const auto error = biblioteca.retirar(grupo, ruta);
-                if (error.isEmpty()) {
-                    for (qsizetype i = items.size(); i > 0; --i)
-                        if (items[i - 1]->enMusica && items[i - 1]->ruta == ruta) {
-                            items.removeAt(i - 1);
-                            break;
-                        }
-                }
-                aviso(error.isEmpty() ? "Pista retirada. El archivo original se conserva." : error, musica);
-            });
-        }
-    }
     void acomodar() {
         if (!main)
             return;
@@ -410,7 +353,6 @@ class Bandeja final : public QObject {
                 if (b->text() == "Música" && b->menu()) {
                     musica = b;
                     escuchar(b);
-                    connect(b->menu(), &QMenu::aboutToShow, this, [this] { menuMusica(); });
                     break;
                 }
         }
@@ -516,7 +458,7 @@ class Bandeja final : public QObject {
         const int clic = revision;
         proceso(
             r, worker, {r->pdf, archivo, "pdf", QString::number(n)}, 20000,
-            [=, this](bool ok, QJsonObject data) {
+            [this, r, archivo, n, cambio, anterior, estaba, conCamara, clic](bool ok, QJsonObject data) {
                 auto icono = mini(archivo);
                 if (!ok || icono.isNull() || data["pagina"].toInt() != n || data["paginas"].toInt() < 1) {
                     if (!cambio) {
@@ -824,6 +766,19 @@ class Bandeja final : public QObject {
         for (const auto &r : items)
             if (r->usar() == nueva || r->usar() == old)
                 pintar(r);
+    }
+    QString retirarPista(int index, const QString &title) {
+        const auto list = biblioteca.importados(grupo);
+        if (index < 0 || index >= list.size() || list.at(index).toObject()["title"].toString()!=title)
+            return "La lista cambió. Vuelve a seleccionar la pista.";
+        const auto path = list.at(index).toObject()["path"].toString();
+        auto error=biblioteca.retirar(grupo,path);
+        if (error.isEmpty()) {
+            for (qsizetype i = items.size(); i > 0; --i)
+                if (items[i - 1]->enMusica && items[i - 1]->ruta == path) items.removeAt(i - 1);
+            nota("Pista retirada. El archivo original se conserva.");
+        }
+        return error;
     }
     void abrirMusica() {
         if (musica && musica->isVisible())

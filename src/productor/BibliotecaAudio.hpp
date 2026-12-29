@@ -106,14 +106,15 @@ class BibliotecaAudio {
         if (!leer(grupo, obj))
             return "No se pudo leer Música.";
         QSettings ajustes(QDir(folder).filePath("music.ini"), QSettings::IniFormat);
-        if (ajustes.value("track").toString() == archivo)
-            return "Selecciona otra pista antes de retirar esta.";
         auto tracks = obj.value("tracks").toArray();
         for (int i = 0; i < tracks.size(); ++i) {
             auto actual = tracks.at(i).toObject();
             if (actual.value("tcImportado").toBool() && actual.value("path").toString() == archivo) {
                 tracks.removeAt(i);
-                return guardar(obj, tracks);
+                auto error=guardar(obj,tracks);
+                if (error.isEmpty() && ajustes.value("track").toString()==archivo)
+                    ajustes.remove("track");
+                return error;
             }
         }
         return "La pista ya no está en Música.";

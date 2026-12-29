@@ -69,3 +69,4 @@ target_sources(obs-studio PRIVATE tchurch-windows/Audio.cpp tchurch-windows/Prog
 target_link_libraries(obs-studio PRIVATE ole32 uuid)
 target_sources(obs-studio PRIVATE tchurch-windows/Outputs.cpp)
 target_sources(obs-studio PRIVATE tchurch-windows/Guests.cpp)
+target_sources(obs-studio PRIVATE tchurch-windows/Music.cpp)

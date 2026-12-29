@@ -133,6 +133,13 @@ void note(const QString &text)
 	auto *main = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 	if (main) main->statusBar()->showMessage(text,6000);
 }
+QString retireMusic(int index,const QString &title)
+{
+	if(!media)return "El estudio está cerrado.";
+	const auto s=tchurch::PersonalMusic::status();
+	if(s.playing && s.selected==index)return "Pausa esta canción para retirarla.";
+	return media->tray->retirarPista(index,title);
+}
 void pickMedia(bool audio) { if (media) media->tray->abrir(audio); }
 void addMedia(const QStringList &files) { if (media) media->tray->agregar(files); }
 bool takeLayout(bool duo)

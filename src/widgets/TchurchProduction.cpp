@@ -2726,33 +2726,8 @@ void Desk::buildPersonalTools(QVBoxLayout *sidebar)
 	musicButton->setPopupMode(QToolButton::InstantPopup);
 	auto *menu = new QMenu(musicButton);
 	musicButton->setMenu(menu);
-	connect(menu, &QMenu::aboutToShow, this, [this, menu] {
-		menu->clear();
-		const auto state = PersonalMusic::refresh();
-		if (!guided || !state.enabled) return;
-		auto *play = menu->addAction(state.playing ? "Pausar música" : "Reproducir música", this, [this] {
-			const auto result = PersonalMusic::toggle();
-			updatePersonalControls(result);
-			showPersonalNote(result.message);
-		});
-		play->setEnabled(state.available);
-		menu->addAction("Bajar música 3 dB    −", this, [this] { personalAudioAction(Qt::Key_Minus); })->setEnabled(state.available);
-		menu->addAction("Subir música 3 dB    +", this, [this] { personalAudioAction(Qt::Key_Plus); })->setEnabled(state.available);
-		menu->addSeparator();
-		if (state.titles.isEmpty()) menu->addAction("Sin pistas configuradas")->setEnabled(false);
-		for (int i = 0; i < state.titles.size(); ++i) {
-			const QString title = state.titles.at(i);
-			auto *choose = menu->addAction(QString(title).replace('&', "&&"), this, [this, i, title] {
-				const auto current = PersonalMusic::refresh();
-				if (!guided || !current.enabled || current.titles.value(i) != title) return;
-				const auto result = PersonalMusic::select(i);
-				updatePersonalControls(result);
-				showPersonalNote(result.message);
-			});
-			choose->setCheckable(true);
-			choose->setChecked(i == state.selected);
-		}
-	});
+	menu->setStyleSheet("QMenu{background:#181923;padding:0;border:1px solid #3b3d50;border-radius:8px;}");
+	connect(menu, &QMenu::aboutToShow, this, [menu] {tcwin::musicMenu(menu);});
 	voiceButton = button("Audio de aplicación", "tcPersonalVoice");
 	voiceButton->setToolTip("Activar o detener audio de una aplicación · Tecla punto");
 	voiceButton->setCheckable(true);

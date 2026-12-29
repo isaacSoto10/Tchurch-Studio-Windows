@@ -15,6 +15,7 @@ public:
 		int selected = -1;
 		int volumeDb = -24;
 		bool playing = false;
+		bool loop = true;
 		bool available = false;
 		bool enabled = false;
 		QString message;
@@ -22,6 +23,8 @@ public:
 
 	static Status status();
 	static Status refresh();
+	static void reload();
+	static void setLoop(bool on);
 	static Status select(int zeroBased);
 	static Status toggle();
 	static Status adjustVolume(int direction);

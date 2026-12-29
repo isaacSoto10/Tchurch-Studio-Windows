@@ -117,6 +117,7 @@ struct Controller {
 		view.mirrorCameraDevice = document.value("mirrorCameraDevice").toString();
 		paths = files;
 		view.titles = titles;
+		view.loop = tcwin::prefs().value("audio/loop", true).toBool();
 		QSettings saved(localFolder() + "/music.ini", QSettings::IniFormat);
 		if (!input) {
 			selectedPath = saved.value("track").toString();
@@ -237,7 +238,7 @@ struct Controller {
 		OBSDataAutoRelease settings = obs_data_create();
 		obs_data_set_bool(settings, "is_local_file", true);
 		obs_data_set_string(settings, "local_file", file.absoluteFilePath().toUtf8().constData());
-		obs_data_set_bool(settings, "looping", true);
+		obs_data_set_bool(settings, "looping", view.loop);
 		obs_data_set_bool(settings, "restart_on_activate", true);
 		obs_data_set_bool(settings, "close_when_inactive", true);
 		obs_data_set_bool(settings, "log_changes", false);
@@ -287,6 +288,24 @@ PersonalMusic::Status PersonalMusic::refresh()
 	}
 	state.sync();
 	return state.view;
+}
+
+void PersonalMusic::reload()
+{
+	auto &state=controller();
+	state.stamp=-2;
+	state.lastRead.invalidate();
+	refresh();
+}
+
+void PersonalMusic::setLoop(bool on)
+{
+	auto &state=controller();
+	tcwin::prefs().setValue("audio/loop",on);
+	state.view.loop=on;
+	if(!state.input)return;
+	OBSDataAutoRelease data=obs_data_create();
+	obs_data_set_bool(data,"looping",on);obs_source_update(state.input,data);
 }
 
 PersonalMusic::Status PersonalMusic::status() { return refresh(); }

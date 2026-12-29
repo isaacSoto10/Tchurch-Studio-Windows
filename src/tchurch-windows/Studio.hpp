@@ -2,6 +2,7 @@
 #pragma once
 #include <obs.hpp>
 #include <QMainWindow>
+#include <QMenu>
 #include <QCoreApplication>
 #include <QStringList>
 #include <QUrl>
@@ -32,6 +33,8 @@ bool graphic(const QUrl &url);
 void hideGraphic();
 void note(const QString &message);
 void markClip();
+void musicMenu(QMenu *);
+QString retireMusic(int index,const QString &title);
 void showOutputs();
 void shutdownOutputs();
 void openChat(QMainWindow *);
