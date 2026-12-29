@@ -33,7 +33,7 @@ for page in (1,2):
         ok = False
 app = subprocess.Popen([bin_dir/"TchurchStudio.exe","--disable-shutdown-check","--verbose"],cwd=bin_dir)
 try:
-    code=app.wait(timeout=65)
+    code=app.wait(timeout=95)
     print("Aplicación",code)
     ok &= code==0
 except subprocess.TimeoutExpired:

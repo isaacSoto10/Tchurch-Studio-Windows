@@ -30,9 +30,17 @@ jobs:
           $original = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
           if ($original.event -ne 'workflow_dispatch' -or $original.head_repository.full_name -ne $env:GITHUB_REPOSITORY -or $original.head_branch -ne 'main' -or $original.path -ne '.github/workflows/windows.yml') {throw 'Solo se aceptan los paquetes de esta rama.'}
           git merge-base --is-ancestor $original.head_sha HEAD
-          gh run download "$env:BUILD_RUN" --name Diagnostico-Windows --dir diagnostics-in
-          7z x -y -bso0 -bsp0 diagnostics-in/desktop.zip
-          Copy-Item diagnostics-in/studio-validation.dll dist/obs-plugins/64bit/
+          if ($original.conclusion -eq 'success') {
+            gh run download "$env:BUILD_RUN" --name Tchurch-Studio-Windows-x64 --dir diagnostics-in
+            $file = 'Tchurch-Studio-Portable-x64.zip'
+            $hash = (Get-FileHash "diagnostics-in/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if (!((Get-Content diagnostics-in/SHA256SUMS.txt) -contains "$hash  $file")) {throw 'El ZIP no coincide con la compilación.'}
+            7z x -y -bso0 -bsp0 "diagnostics-in/$file" -odist
+            'TC_EXACT_PACKAGE=true' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          } else {
+            gh run download "$env:BUILD_RUN" --name Diagnostico-Windows --dir diagnostics-in
+            7z x -y -bso0 -bsp0 diagnostics-in/desktop.zip
+          }
       - name: Validar los procesadores de la revisión actual
         shell: pwsh
         run: |
@@ -43,7 +51,9 @@ jobs:
           try {
             cmake --build --preset windows-x64 --config Release --target PrepararMedio studio-validation --parallel 4 -- /nologo /verbosity:minimal
           } finally {Pop-Location}
-          Copy-Item .engine/build_x64/frontend/Release/PrepararMedio.exe dist/bin/64bit/ -Force
+          if (!$env:TC_EXACT_PACKAGE) {
+            Copy-Item .engine/build_x64/frontend/Release/PrepararMedio.exe dist/bin/64bit/ -Force
+          }
           Copy-Item .engine/build_x64/frontend/Release/studio-validation.dll dist/obs-plugins/64bit/ -Force
       - name: Diagnosticar medios y apertura sin emisión
         shell: pwsh

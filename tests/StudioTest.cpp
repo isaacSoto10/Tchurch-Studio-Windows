@@ -23,6 +23,9 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPointer>
+#include <QImage>
+#include <mutex>
+#include <atomic>
 #include <QUrl>
 #include <QStandardPaths>
 #include "productor/Direccion.hpp"
@@ -249,6 +252,86 @@ void desk()
 	QTimer::singleShot(2000, window, [] { inspect(40); });
 }
 
+// Pull the composited video, independently of the Qt window or the graphics driver.
+std::mutex frameGuard;
+QImage latest;
+std::atomic<bool> needFrame{false};
+void videoFrame(void *, video_data *frame)
+{
+	if (!frame || !frame->data[0] || !needFrame.exchange(false)) {
+		return;
+	}
+	std::lock_guard<std::mutex> lock(frameGuard);
+	latest = QImage(frame->data[0], 640, 360, int(frame->linesize[0]), QImage::Format_ARGB32).copy();
+}
+void takeFrame(const char *name, std::function<void(bool)> done)
+{
+	{
+		std::lock_guard<std::mutex> lock(frameGuard);
+		latest = QImage{};
+	}
+	needFrame = true;
+	QTimer::singleShot(950, window, [name, done] {
+		QImage image;
+		{
+			std::lock_guard<std::mutex> lock(frameGuard);
+			image = latest;
+		}
+		if (image.isNull()) {
+			write("No se recibió la imagen del motor.");
+			return done(false);
+		}
+		image.save(file(name));
+		int colored = 0;
+		for (int y = 0; y < image.height(); ++y) {
+			for (int x = 0; x < image.width(); ++x) {
+				auto c = image.pixel(x, y);
+				if (qRed(c) > 110 || qGreen(c) > 110 || qBlue(c) > 110) {
+					colored++;
+				}
+			}
+		}
+		write(QString("Píxeles visibles · %1 · %2").arg(name).arg(colored));
+		done(colored > 100);
+	});
+}
+void checkGraphics()
+{
+	auto *producer = window->findChild<QPushButton *>("tcProducer");
+	auto *command = window->findChild<QLineEdit *>("tcCommand");
+	auto *clear = window->findChild<QPushButton *>("tcRemoveGraphic");
+	if (!producer || !command || !clear) {
+		return finish(false, "Controles del productor");
+	}
+	const video_scale_info conversion{VIDEO_FORMAT_BGRA, 640, 360, VIDEO_RANGE_FULL, VIDEO_CS_709};
+	obs_add_raw_video_callback(&conversion, videoFrame, nullptr);
+	producer->click();
+	command->setText("Juan 3:16");
+	QMetaObject::invokeMethod(command, "returnPressed", Qt::DirectConnection);
+	QTimer::singleShot(4800, window, [producer, command, clear] {
+		takeFrame("salida-biblia.png", [producer, command, clear](bool text) {
+			command->setText("pon fuego");
+			QMetaObject::invokeMethod(command, "returnPressed", Qt::DirectConnection);
+			QTimer::singleShot(1500, window, [producer, clear, text] {
+				takeFrame("salida-efecto.png", [producer, clear, text](bool effect) {
+					clear->click();
+					producer->click();
+					QTimer::singleShot(900, window, [text, effect] {
+						takeFrame("salida-limpia.png", [text, effect](bool visible) {
+							obs_remove_raw_video_callback(videoFrame, nullptr);
+							if (!text || !effect || visible) {
+								return finish(false,
+									      "La señal no refleja los gráficos");
+							}
+							write("PASS Pasaje, animación y limpieza visibles en la señal de salida");
+							desk();
+						});
+					});
+				});
+			});
+		});
+	});
+}
 void start()
 {
 	if (!window || obs_frontend_recording_active() || obs_frontend_streaming_active() ||
@@ -266,7 +349,7 @@ void start()
 	window->showNormal();
 	window->resize(1440, 960);
 	window->show();
-	QTimer::singleShot(1400, window, desk);
+	QTimer::singleShot(1400, window, qEnvironmentVariableIsSet("TC_EXACT_PACKAGE") ? checkGraphics : desk);
 }
 void event(obs_frontend_event evt, void *)
 {
