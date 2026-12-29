@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A separate process decodes only the selected segment and never modifies the master recording.
 #include <QString>
+#include "WorkerResult.hpp"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -491,7 +492,5 @@ int inspectClip(const QString &in, const QString &out, qint64 timeMs)
 	}
 	auto at = detectSubject(image);
 	QJsonObject reply{{"w", image.width()}, {"h", image.height()}, {"ms", qint64(duration / 1000)}, {"centro", at}};
-	auto bytes = QJsonDocument(reply).toJson(QJsonDocument::Compact);
-	fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout);
-	return 0;
+	return workerReply(reply);
 }

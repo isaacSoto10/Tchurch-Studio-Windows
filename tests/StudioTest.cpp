@@ -90,7 +90,10 @@ void inspect(int tries)
 	QFile tracks(manifest);
 	const bool music = tracks.open(QIODevice::ReadOnly) &&
 			   QJsonDocument::fromJson(tracks.readAll()).object()["tracks"].toArray().size() == 1;
-	const bool ready = tiles.size() == 2 && tiles[0]->isEnabled() && tiles[1]->isEnabled();
+	const bool ready = tiles.size() == 2 && tiles[0]->isEnabled() && tiles[1]->isEnabled() &&
+			   !tiles[0]->accessibleName().startsWith("Reintentar") &&
+			   !tiles[1]->accessibleName().startsWith("Reintentar") &&
+			   tiles[1]->toolTip().contains("1 de 2");
 	if ((!ready || !music) && tries > 0) {
 		QTimer::singleShot(500, window, [tries] { inspect(tries - 1); });
 		return;

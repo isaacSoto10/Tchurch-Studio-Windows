@@ -18,20 +18,40 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
-QJsonObject renderPdf(const QString &, const QString &, int);
+#include "WorkerResult.hpp"
+#ifdef _WIN32
+#include <windows.h>
+static HANDLE replyPipe = INVALID_HANDLE_VALUE;
+#endif
+int renderPdf(const QString &, const QString &, int);
 int encodeClip(const QString &, const QString &, qint64, qint64, int);
 int inspectClip(const QString &, const QString &, qint64);
 int makeClip(const QString &, const QString &, qint64, qint64);
-namespace {
-int result(QJsonObject data)
+int workerReply(const QJsonObject &data)
 {
-	auto bytes = QJsonDocument(data).toJson(QJsonDocument::Compact);
-	fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout);
+	const auto bytes = QJsonDocument(data).toJson(QJsonDocument::Compact) + '\n';
+#ifdef _WIN32
+	const HANDLE pipe = replyPipe != INVALID_HANDLE_VALUE ? replyPipe : GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD offset = 0;
+	while (offset < DWORD(bytes.size())) {
+		DWORD sent = 0;
+		if (!WriteFile(pipe, bytes.constData() + offset, DWORD(bytes.size()) - offset, &sent, nullptr) ||
+		    !sent) {
+			return 2;
+		}
+		offset += sent;
+	}
+#else
+	if (fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout) != size_t(bytes.size()) || fflush(stdout) != 0) {
+		return 2;
+	}
+#endif
 	return data.contains("error") ? 1 : 0;
 }
+namespace {
 int fail(const QString &why)
 {
-	return result({{"error", why}});
+	return workerReply({{"error", why}});
 }
 bool saveImage(const QImage &img, const QString &out)
 {
@@ -120,10 +140,10 @@ int media(const QString &path, const QString &out, bool photo)
 			}
 			const auto image = reader.read();
 			if (!image.isNull() && saveImage(image, out)) {
-				return result({{"tipo", "imagen"},
-					       {"w", image.width()},
-					       {"h", image.height()},
-					       {"fija", reader.supportsAnimation()}});
+				return workerReply({{"tipo", "imagen"},
+						    {"w", image.width()},
+						    {"h", image.height()},
+						    {"fija", reader.supportsAnimation()}});
 			}
 		}
 	}
@@ -168,10 +188,10 @@ int media(const QString &path, const QString &out, bool photo)
 		return fail("No se puede decodificar esta pista.");
 	}
 	if (v < 0) {
-		return result({{"tipo", "audio"},
-			       {"ms", qint64(ms)},
-			       {"hz", d.frame->sample_rate},
-			       {"canales", d.frame->ch_layout.nb_channels}});
+		return workerReply({{"tipo", "audio"},
+				    {"ms", qint64(ms)},
+				    {"hz", d.frame->sample_rate},
+				    {"canales", d.frame->ch_layout.nb_channels}});
 	}
 	if (!d.thumb(out, photo ? 3840 : 320)) {
 		return fail("No pude preparar la miniatura.");
@@ -189,16 +209,31 @@ int media(const QString &path, const QString &out, bool photo)
 	if (std::abs(rotation) % 180 == 90) {
 		std::swap(w, h);
 	}
-	return result({{"tipo", photo ? "imagen" : "video"},
-		       {"w", w},
-		       {"h", h},
-		       {"giro", rotation},
-		       {"ms", qint64(ms)},
-		       {"audio", a >= 0}});
+	return workerReply({{"tipo", photo ? "imagen" : "video"},
+			    {"w", w},
+			    {"h", h},
+			    {"giro", rotation},
+			    {"ms", qint64(ms)},
+			    {"audio", a >= 0}});
 }
 } // namespace
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+	auto process = GetCurrentProcess();
+	if (!DuplicateHandle(process, GetStdHandle(STD_OUTPUT_HANDLE), process, &replyPipe, 0, FALSE,
+			     DUPLICATE_SAME_ACCESS)) {
+		replyPipe = INVALID_HANDLE_VALUE;
+	}
+	struct ClosePipe {
+		~ClosePipe()
+		{
+			if (replyPipe != INVALID_HANDLE_VALUE) {
+				CloseHandle(replyPipe);
+			}
+		}
+	} closePipe;
+#endif
 	QCoreApplication app(argc, argv);
 	auto args = app.arguments();
 	if (args.size() < 4) {
@@ -212,7 +247,7 @@ int main(int argc, char **argv)
 	}
 	const auto &mode = args[3];
 	if (mode == "pdf") {
-		return result(renderPdf(in.absoluteFilePath(), out.absoluteFilePath(), args.value(4).toInt()));
+		return renderPdf(in.absoluteFilePath(), out.absoluteFilePath(), args.value(4).toInt());
 	}
 	if (mode == "encode" && args.size() == 7) {
 		return encodeClip(in.absoluteFilePath(), out.absoluteFilePath(), args[4].toLongLong(),

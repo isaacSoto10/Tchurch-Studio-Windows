@@ -33,6 +33,18 @@ jobs:
           gh run download "$env:BUILD_RUN" --name Diagnostico-Windows --dir diagnostics-in
           7z x -y -bso0 -bsp0 diagnostics-in/desktop.zip
           Copy-Item diagnostics-in/studio-validation.dll dist/obs-plugins/64bit/
+      - name: Validar los procesadores de la revisión actual
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          ./tools/engine.ps1 -ConfigureOnly
+          Push-Location .engine
+          try {
+            cmake --build --preset windows-x64 --config Release --target PrepararMedio studio-validation --parallel 4 -- /nologo /verbosity:minimal
+          } finally {Pop-Location}
+          Copy-Item .engine/build_x64/frontend/Release/PrepararMedio.exe dist/bin/64bit/ -Force
+          Copy-Item .engine/build_x64/frontend/Release/studio-validation.dll dist/obs-plugins/64bit/ -Force
       - name: Diagnosticar medios y apertura sin emisión
         shell: pwsh
         run: python tests/inspect-run.py

@@ -7,6 +7,7 @@ import shutil
 import json
 import sys
 from fixtures import make
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
     raise SystemExit("Se necesita un equipo efímero de GitHub.")
@@ -49,11 +50,29 @@ finally:
         shutil.copy(checks,evidence/'checks.txt')
         result=checks.read_text(encoding='utf-8')
         print(result)
+        sample=work/'ensayo.mkv'
+        if sample.is_file():
+            for mode,name,extras in [('av','grabacion',[]),('frame','encuadre',['200'])]:
+                snapshot=subprocess.run([bin_dir/"PrepararMedio.exe",sample,evidence/f"{name}.png",mode,*extras],
+                                        capture_output=True,timeout=30)
+                print(mode, snapshot.returncode, repr(snapshot.stdout[:200]))
+                ok &= snapshot.returncode==0 and bool(snapshot.stdout)
+            vertical=work/"prueba-vertical.mp4"
+            cut=subprocess.run([bin_dir/"PrepararMedio.exe",sample,vertical,"encode","0","1900","50"],
+                               capture_output=True,timeout=90)
+            print("MP4",cut.returncode,repr(cut.stderr[:300]))
+            ok &= cut.returncode==0 and vertical.exists()
+            if vertical.exists():
+                shot=subprocess.run([bin_dir/"PrepararMedio.exe",vertical,evidence/"vertical.png","av"],
+                                    capture_output=True,timeout=30)
+                print("Revisar vertical",shot.returncode,repr(shot.stdout[:200]))
+                ok &= shot.returncode==0 and b'"h":1280' in shot.stdout
         ok &= 'PASS Estudio operativo' in result
     else:
         ok=False
     for log in (profile/'logs').glob('*.txt'):
         lines=log.read_text(encoding='utf-8', errors='ignore').splitlines()
-        for line in lines[-80:]:
-            print(line[:240])
+        for line in lines:
+            if any(k in line for k in ('failed','Failed','error','Error','device','D3D11','recording','Output ','[obs-browser]','adapter','video settings')):
+                print(line[:240])
 raise SystemExit(0 if ok else 1)

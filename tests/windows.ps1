@@ -40,7 +40,9 @@ try {
   Copy-Item $cmd.FullName "$bin\studio-commands.exe"
   try { & "$bin\studio-commands.exe" } finally { Remove-Item "$bin\studio-commands.exe" -Force }
   function Invoke-Worker([string]$inputFile,[string]$name,[string]$kind,[string]$expected,[int]$page=1) {
-    $json = & "$bin\PrepararMedio.exe" "$test\$inputFile" "$test\$name.png" $kind $page | ConvertFrom-Json
+    $metadata = & "$bin\PrepararMedio.exe" "$test\$inputFile" "$test\$name.png" $kind $page
+    Write-Host "Detalles $inputFile $metadata"
+    $json = $metadata | ConvertFrom-Json
     if ($kind -eq 'pdf') {
       if ($json.paginas -ne 2 -or $json.pagina -ne $page) {throw 'Navegación de PDF incompleta'}
     } elseif ($json.tipo -ne $expected) {throw "Clasificación incorrecta para $inputFile"}

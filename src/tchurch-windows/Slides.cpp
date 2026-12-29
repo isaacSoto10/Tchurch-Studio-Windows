@@ -11,7 +11,9 @@
 #include <cmath>
 #include <algorithm>
 
-QJsonObject renderPdf(const QString &file, const QString &out, int number)
+#include "WorkerResult.hpp"
+
+int renderPdf(const QString &file, const QString &out, int number)
 {
 	using namespace winrt::Windows;
 	try {
@@ -20,13 +22,14 @@ QJsonObject renderPdf(const QString &file, const QString &out, int number)
 					   winrt::hstring(QDir::toNativeSeparators(file).toStdWString()))
 					   .get();
 		const auto document = Data::Pdf::PdfDocument::LoadFromFileAsync(input).get();
-		if (number < 1 || unsigned(number) > document.PageCount()) {
-			return {{"error", "El número de página no está en este documento."}};
+		const int pages = int(document.PageCount());
+		if (number < 1 || number > pages) {
+			return workerReply({{"error", "El número de página no está en este documento."}});
 		}
 		auto page = document.GetPage(unsigned(number - 1));
 		const auto size = page.Size();
 		if (!std::isfinite(size.Width) || !std::isfinite(size.Height) || size.Width < 1 || size.Height < 1) {
-			return {{"error", "Tamaño de página incompatible."}};
+			return workerReply({{"error", "Tamaño de página incompatible."}});
 		}
 		auto scale = 2560.f / std::max(size.Width, size.Height);
 		Data::Pdf::PdfPageRenderOptions options;
@@ -36,22 +39,22 @@ QJsonObject renderPdf(const QString &file, const QString &out, int number)
 		page.RenderToStreamAsync(stream, options).get();
 		page.Close();
 		if (stream.Size() > 48 * 1024 * 1024 || stream.Size() < 8) {
-			return {{"error", "La diapositiva no se pudo procesar."}};
+			return workerReply({{"error", "La diapositiva no se pudo procesar."}});
 		}
 		Storage::Streams::DataReader reader(stream.GetInputStreamAt(0));
 		const uint32_t bytes = uint32_t(stream.Size());
 		if (reader.LoadAsync(bytes).get() != bytes) {
-			return {{"error", "La página quedó incompleta."}};
+			return workerReply({{"error", "La página quedó incompleta."}});
 		}
 		QByteArray png(bytes, Qt::Uninitialized);
 		auto *p = reinterpret_cast<uint8_t *>(png.data());
 		reader.ReadBytes(winrt::array_view<uint8_t>(p, p + bytes));
 		QSaveFile dest(out);
 		if (!dest.open(QIODevice::WriteOnly) || dest.write(png) != png.size() || !dest.commit()) {
-			return {{"error", "No se pudo guardar la vista de la página."}};
+			return workerReply({{"error", "No se pudo guardar la vista de la página."}});
 		}
-		return {{"pagina", number}, {"paginas", int(document.PageCount())}};
+		return workerReply({{"pagina", number}, {"paginas", pages}});
 	} catch (const winrt::hresult_error &) {
-		return {{"error", "PDF protegido o incompatible. Prueba una copia sin contraseña."}};
+		return workerReply({{"error", "PDF protegido o incompatible. Prueba una copia sin contraseña."}});
 	}
 }
