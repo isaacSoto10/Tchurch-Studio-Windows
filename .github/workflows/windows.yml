@@ -42,12 +42,28 @@ jobs:
           if ($original.event -ne 'workflow_dispatch' -or $original.head_repository.full_name -ne $env:GITHUB_REPOSITORY -or $original.head_branch -ne 'main' -or $original.path -ne '.github/workflows/windows.yml') {throw 'La compilación no procede de la rama principal de este proyecto.'}
           $base = $original.head_sha
           git merge-base --is-ancestor $base HEAD
-          git diff --exit-code $base HEAD -- src assets patches data tools/prepare.py tools/engine.ps1 tests/Commands.cpp tests/StudioTest.cpp
+          git diff --exit-code $base HEAD -- src assets patches data tools/prepare.py tests/Commands.cpp tests/StudioTest.cpp
+          $newBuild = (Get-Content tools/engine.ps1 -Raw).Split('    cmake --install')[0].Split('    # CMake places')[0].Trim()
+          $oldBuild = ((git show "$($base):tools/engine.ps1") -join [Environment]::NewLine).Split('    cmake --install')[0].Split('    # CMake places')[0].Trim()
+          if (($newBuild -replace '\s+',' ') -cne ($oldBuild -replace '\s+',' ')) {throw 'La receta de compilación cambió.'}
           gh run download "$env:REUSE" --name Diagnostico-Windows --dir diagnostics-in
           7z x -y -bso0 -bsp0 diagnostics-in/desktop.zip
           $release = '.engine/build_x64/frontend/Release'
           New-Item -Type Directory -Path $release -Force | Out-Null
           Copy-Item diagnostics-in/studio-validation.dll,diagnostics-in/studio-commands.exe $release
+          $libraries = @('obs.dll','obs-frontend-api.dll','w32-pthreads.dll','obs-scripting.dll','libobs-opengl.dll')
+          if ($libraries | Where-Object {!(Test-Path "dist/bin/64bit/$_")}) {
+            ./tools/engine.ps1 -ConfigureOnly
+            Push-Location .engine
+            try {
+              cmake --build --preset windows-x64 --config Release --target obs-scripting obs-frontend-api libobs-opengl w32-pthreads --parallel 4 -- /nologo /verbosity:minimal
+              foreach ($dll in $libraries) {
+                $file = Get-ChildItem "build_x64" -File -Filter $dll -Recurse | Where-Object {$_.DirectoryName -match 'Release'} | Select-Object -First 1
+                if (!$file) {throw "Falta la biblioteca $dll"}
+                Copy-Item $file.FullName "../dist/bin/64bit/$dll" -Force
+              }
+            } finally {Pop-Location}
+          }
       - name: Compilar estudio nativo
         if: inputs.desktop_run == ''
         shell: pwsh
