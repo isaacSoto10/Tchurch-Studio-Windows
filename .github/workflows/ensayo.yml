@@ -1,0 +1,45 @@
+name: Ensayo de componentes en Windows
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Ejecución de Windows x64 de la misma rama'
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Recuperar la misma aplicación
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:BUILD_RUN -notmatch '^[0-9]{6,14}$') {throw "Revisa el número"}
+          $original = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN" | ConvertFrom-Json
+          if ($original.event -ne 'workflow_dispatch' -or $original.head_repository.full_name -ne $env:GITHUB_REPOSITORY -or $original.head_branch -ne 'main' -or $original.path -ne '.github/workflows/windows.yml') {throw 'Solo se aceptan los paquetes de esta rama.'}
+          git merge-base --is-ancestor $original.head_sha HEAD
+          gh run download "$env:BUILD_RUN" --name Diagnostico-Windows --dir diagnostics-in
+          7z x -y -bso0 -bsp0 diagnostics-in/desktop.zip
+          Copy-Item diagnostics-in/studio-validation.dll dist/obs-plugins/64bit/
+      - name: Diagnosticar medios y apertura sin emisión
+        shell: pwsh
+        run: python tests/inspect-run.py
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Informe
+          path: evidence/
+          retention-days: 2
+          if-no-files-found: ignore
