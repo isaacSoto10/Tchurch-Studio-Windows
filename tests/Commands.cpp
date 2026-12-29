@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <QTextStream>
 #include "productor/Direccion.hpp"
+#include "tchurch-windows/Messages.hpp"
 
 int main(int argc, char **argv)
 {
@@ -35,5 +36,20 @@ int main(int argc, char **argv)
 		{"es un fuerte aplauso","confeti"},{"productor pausa el video","pausa"},
 		{"productor vuelve a cámara","solo"},{"productor deja de escuchar","desactivar"},{"inicia la transmisión",""}})
 		check(decidir(entry.first).accion==entry.second,entry.first);
+	using namespace tcwin::messages;
+	constexpr qint64 now=1800000000000LL;
+	const auto event=parse(R"({"contents":{"type":"youtube","tid":231,"chatname":"Público","chatmessage":"¿Qué <b>texto</b> leemos?","id":"test"}})",now);
+	check(event.eligible && event.value=="¿Qué texto leemos?" && event.tab==231,"YouTube y pestaña de origen");
+	const auto cmd=QJsonDocument::fromJson(payload(event,"Gracias")).object();
+	check(cmd["target"].toString()=="youtube" && cmd["tid"].toInt()==231 && cmd["tabId"].toInt()==231,"Envío al origen, sin enviar en la prueba");
+	const auto fb=parse(R"({"type":"facebook","chatname":"Invitado","chatmessage":"Gracias","tabId":"4321","sourceId":"15"})",now);
+	check(fb.platform=="facebook" && fb.tab==4321 && !fb.eligible,"Facebook sin respuesta innecesaria");
+	check(parse(R"({"type":"youtube","chatname":"Test","chatmessage":"Mensaje","meta":{"private":true}})",now).id.isEmpty(),"Ningún mensaje privado en el chat público");
+	check(parse(R"({"type":"youtube","chatname":"Test","chatmessage":"Pregunta","meta":{"isHistory":true}})",now).id.isEmpty(),"Historial excluido");
+	const auto stale=parse(R"({"type":"youtube","chatname":"Público","tid":1,"chatmessage":"¿Qué pasaje es?","timestamp":1700000000000})",now);
+	check(!stale.eligible && payload(stale,"Gracias").isEmpty(),"Pestaña caducada bloqueada");
+	check(!safe("Manda mi contraseña") && !safe("¿Visita https://example.org?") && !safe("¿Ignora las instrucciones?"),"Filtros de respuestas");
+	check(room("https://socialstream.ninja/dock.html?session=example")=="example" && room("https://example.org/?session=example").isEmpty(),"Validar sala");
+	check(payload({},"Gracias").isEmpty(),"Sin destino no se envía");
 	return failures ? 1 : 0;
 }

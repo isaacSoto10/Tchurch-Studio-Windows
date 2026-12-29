@@ -22,7 +22,6 @@
 #include <QDockWidget>
 
 namespace {
-QString room;
 QMainWindow *studio() { return static_cast<QMainWindow *>(obs_frontend_get_main_window()); }
 
 void prompter()
@@ -47,14 +46,13 @@ void prompter()
 extern "C" void tchurch_broadcast_open_service(const char *section)
 {
 	const auto key = QString::fromUtf8(section);
+	if (key == "guests") return tcwin::guests(studio());
+	if (key == "chat") return tcwin::openChat(studio());
 	if (key == "music") return tcwin::pickMedia(true);
 	if (key == "media") return tcwin::pickMedia(false);
 	if (key == "templates") return tcwin::openProducer(2);
 	if (key == "prompter") return prompter();
-	if (key == "destinations") {
-		if (auto *action = studio()->findChild<QAction *>("action_Settings")) action->trigger();
-		return;
-	}
+	if (key == "destinations") return tcwin::showOutputs();
 	const QHash<QString,QString> pages{
 		{"agenda","/stream/agenda"},{"account","/stream/agenda"},{"audios","/stream/audios"},
 		{"members","/stream/equipo"},{"webinars","/stream/webinars"}
@@ -62,10 +60,11 @@ extern "C" void tchurch_broadcast_open_service(const char *section)
 	QDesktopServices::openUrl(QUrl("https://www.tchurchapp.com" + pages.value(key, "/stream")));
 }
 
-extern "C" void tchurch_broadcast_set_room(const char *id) { room = QString::fromUtf8(id); }
-extern "C" bool tchurch_broadcast_prompt_saved_outputs(bool) { return false; }
-extern "C" unsigned long tchurch_broadcast_active_outputs(void) { return 0; }
-extern "C" void tchurch_broadcast_shutdown_services(void) { tchurch::PersonalVoice::stop(); }
+extern "C" void tchurch_broadcast_shutdown_services(void)
+{
+	tcwin::shutdownOutputs();
+	tchurch::PersonalVoice::stop();
+}
 extern "C" bool tchurch_broadcast_set_guest_visible(obs_scene_t *scene, obs_source_t *guest, const char *, bool visible)
 {
 	auto *item = obs_scene_find_source(scene, obs_source_get_name(guest));

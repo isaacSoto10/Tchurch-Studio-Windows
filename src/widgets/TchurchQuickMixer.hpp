@@ -2,6 +2,8 @@
 #pragma once
 
 #include "TchurchPersonalMusic.hpp"
+#include "Studio.hpp"
+#include <QCheckBox>
 
 #include <components/AbsoluteSlider.hpp>
 #include <components/VolumeMeter.hpp>
@@ -32,6 +34,7 @@ class QuickMixer final : public QWidget {
 		QLabel *percentage;
 		AbsoluteSlider *volume;
 		QPushButton *mute;
+		QCheckBox *program, *monitor;
 		QPointer<VolumeMeter> meter;
 		std::function<void()> changed;
 		QString label;
@@ -73,7 +76,7 @@ class QuickMixer final : public QWidget {
 			setObjectName("tcMixRow");
 			auto *line = new QHBoxLayout(this);
 			line->setContentsMargins(8, 3, 8, 3);
-			line->setSpacing(10);
+			line->setSpacing(6);
 			name = new QLabel(this);
 			name->setTextFormat(Qt::PlainText);
 			name->setMinimumWidth(70);
@@ -101,6 +104,21 @@ class QuickMixer final : public QWidget {
 			percentage->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 			percentage->setMinimumWidth(personalMusic ? 52 : 43);
 			line->addWidget(percentage);
+			program = new QCheckBox("Programa",this);
+			monitor = new QCheckBox("Oír",this);
+			program->setObjectName("tcToProgram");
+			monitor->setObjectName("tcToMonitor");
+			line->addWidget(program);
+			line->addWidget(monitor);
+			for (auto *box : {program,monitor}) {
+				box->setStyleSheet("QCheckBox{color:#302e42;font-size:12px;spacing:3px;}");
+				connect(box,&QCheckBox::clicked,this,[this]{
+					if(auto s=forAction()){
+						tcwin::setRoute(s,program->isChecked(),monitor->isChecked());
+						refresh(s);
+					}
+				});
+			}
 			mute = new QPushButton(this);
 			mute->setObjectName("tcMixMute");
 			mute->setMinimumWidth(78);
@@ -141,6 +159,15 @@ class QuickMixer final : public QWidget {
 					meter->setAccessibleName(QStringLiteral("Nivel de ") + label);
 				}
 			}
+			const auto listening=obs_source_get_monitoring_type(source);
+			const bool toProgram=(obs_source_get_audio_mixers(source)&1u) && listening!=OBS_MONITORING_TYPE_MONITOR_ONLY;
+			program->setChecked(toProgram);
+			program->setAccessibleName("Enviar a Programa · "+label);
+			program->setToolTip("Incluir en la pista 1 de Programa. Las demás pistas no cambian.");
+			monitor->setChecked(listening!=OBS_MONITORING_TYPE_NONE);
+			monitor->setAccessibleName("Escuchar en mi equipo · "+label);
+			monitor->setEnabled(tcwin::localMonitor(source) || monitor->isChecked());
+			monitor->setToolTip(monitor->isEnabled()?"Escuchar por el dispositivo elegido en Salidas.":"Activa Con audífonos para oír tu voz. El sonido de aplicaciones ya sale por Windows.");
 			const bool muted = obs_source_muted(source);
 			if (renamed || muted != wasMuted || mute->text().isEmpty()) {
 				wasMuted = muted;

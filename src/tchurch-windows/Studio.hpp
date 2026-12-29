@@ -32,7 +32,22 @@ bool graphic(const QUrl &url);
 void hideGraphic();
 void note(const QString &message);
 void markClip();
+void showOutputs();
+void shutdownOutputs();
+void openChat(QMainWindow *);
+void guests(QMainWindow *);
+quint64 graphicRevision();
+QString currentPassage();
 void installProducer(QMainWindow *);
 void openProducer(int index=0);
 bool showMessage(const QString &,const QString &,int seconds=0);
+}
+
+#include <vector>
+namespace tcwin {
+QWidget *audioBar(QWidget *);
+void audioSources(const std::vector<OBSSource> &);
+bool localMonitor(obs_source_t *);
+void setRoute(obs_source_t *,bool,bool);
+inline bool monitorMedia(){return prefs().value("audio/monitorMedia",true).toBool();}
 }

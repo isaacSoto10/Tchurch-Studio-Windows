@@ -22,6 +22,8 @@ using productor::NormalBus;
 
 class Media;
 QPointer<Media> media;
+quint64 revision=0;
+QString currentReference;
 
 class Media final : public QObject {
 	QMainWindow *main;
@@ -38,7 +40,7 @@ class Media final : public QObject {
 	}
 	void clear() {
 		clock.stop();
-		collection.clear();
+		collection.clear();++revision;currentReference.clear();
 		bus.cerrar();
 		tchurch::PersonalVoice::stop();
 		tray->restaurar({});
@@ -94,7 +96,7 @@ class Media final : public QObject {
 			note("Activa la cámara o usa la tarjeta a pantalla completa.");
 			return;
 		}
-		if (!bus.video(item.usar(), duo, camera, headphones(), item.visualFijo())) {
+		if (!bus.video(item.usar(), duo, camera, monitorMedia(), item.visualFijo())) {
 			note("No se pudo cambiar el plano. El plano anterior se conserva.");
 			return;
 		}
@@ -147,6 +149,15 @@ bool returnToCamera()
 	return true;
 }
 OBSSource playback() { return media ? OBSSource(media->bus.pelicula()) : OBSSource{}; }
-bool graphic(const QUrl &url) { return media && media->bus.graficos(QString::fromUtf8(url.toEncoded())); }
-void hideGraphic() { if (media) media->bus.graficos("about:blank"); }
+bool graphic(const QUrl &url)
+{
+	if (!media || !media->bus.graficos(QString::fromUtf8(url.toEncoded()))) return false;
+	++revision;
+	const QUrlQuery params(url);
+	currentReference = params.queryItemValue("kind")=="bible" ? params.queryItemValue("title",QUrl::FullyDecoded) : QString{};
+	return true;
+}
+quint64 graphicRevision() {return revision;}
+QString currentPassage() {return currentReference;}
+void hideGraphic() {++revision;currentReference.clear();if (media) media->bus.graficos("about:blank");}
 } // namespace tcwin

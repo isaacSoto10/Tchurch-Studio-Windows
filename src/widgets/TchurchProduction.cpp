@@ -1377,12 +1377,20 @@ class Desk final : public QObject {
 		MixerSources inputs;
 		OBSSourceAutoRelease music = PersonalMusic::acquireInput();
 		inputs.add(music);
+		auto video = tcwin::playback();
+		inputs.add(video);
+		for (uint32_t ch = 8; ch < MAX_CHANNELS; ++ch) {
+			OBSSourceAutoRelease extra = obs_get_output_source(ch);
+			if (extra && qstrcmp(obs_source_get_unversioned_id(extra), "wasapi_process_output_capture")==0)
+				inputs.add(extra);
+		}
 		// OBS saves desktop audio on channels 1–2 and four global Mic/Aux inputs on 3–6.
 		for (uint32_t channel = 1; channel <= 6; ++channel) {
 			OBSSourceAutoRelease input = obs_get_output_source(channel);
 			inputs.add(input);
 		}
 		inputs.visit(scene);
+		tcwin::audioSources(inputs.inputs);
 		quickMixer->sync(inputs.inputs, music);
 	}
 	void showQuickMixer(bool visible)
@@ -2097,7 +2105,7 @@ class Desk final : public QObject {
 			if (roomGuest && !wasVisible && !guestSignalReady(s, qstrcmp(guestMode, "audio") == 0))
 				return;
 			auto before = OBSBasic::BackupScene(scene);
-			if (roomGuest) {
+			if (roomGuest || *obs_data_get_string(meta, "tchurch_windows_guest")) {
 				if (tchurch_broadcast_set_guest_visible(scene, s, guestMode, !wasVisible))
 					saved(scene, before, "Cambiar visibilidad");
 				return;
@@ -3577,7 +3585,7 @@ QLabel#tcEmpty{background:#fafafc;border:1px dashed #c6cad5;border-radius:6px;co
 	audioLayout->setContentsMargins(14, 5, 14, 6);
 	audioLayout->setSpacing(3);
 	auto *audioHeader = new QHBoxLayout;
-	auto *audioTitle = new QLabel("Mezclador de audio");
+	auto *audioTitle = new QLabel("Audio · Programa y escucha");
 	audioTitle->setObjectName("tcHeading");
 	audioHeader->addWidget(audioTitle);
 	audioHeader->addStretch();
@@ -3586,6 +3594,7 @@ QLabel#tcEmpty{background:#fafafc;border:1px dashed #c6cad5;border-radius:6px;co
 	closeMixer->setAccessibleName("Cerrar mezclador");
 	audioHeader->addWidget(closeMixer);
 	audioLayout->addLayout(audioHeader);
+	audioLayout->addWidget(tcwin::audioBar(audioPanel));
 	quickMixer = new QuickMixer(audioPanel);
 	audioLayout->addWidget(quickMixer);
 	quickMixer->show();

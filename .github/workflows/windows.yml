@@ -23,6 +23,9 @@ jobs:
       - name: Compilar estudio nativo
         shell: pwsh
         run: ./tools/engine.ps1
+      - name: Instalar reconocimiento local de voz
+        shell: pwsh
+        run: python tools/voice.py dist/data/tchurch/speech
       - name: Revisar el paquete
         shell: pwsh
         run: |
@@ -37,6 +40,25 @@ jobs:
       - name: Instalar, ensayar, actualizar y desinstalar
         shell: pwsh
         run: ./tests/windows.ps1
+      - name: Conservar componentes para diagnóstico
+        if: failure()
+        shell: pwsh
+        run: |
+          if (Test-Path dist/bin/64bit/TchurchStudio.exe) {
+            New-Item -ItemType Directory -Force diagnostics | Out-Null
+            Copy-Item .engine/build_x64/frontend/Release/studio-validation.dll diagnostics/
+            Copy-Item .engine/build_x64/frontend/Release/studio-commands.exe diagnostics/
+            7z a -tzip -mx=2 -bso0 -bsp0 diagnostics/desktop.zip dist
+          }
+      - name: Componentes de diagnóstico
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Diagnostico-Windows
+          path: diagnostics/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Evidencia del ensayo aislado
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

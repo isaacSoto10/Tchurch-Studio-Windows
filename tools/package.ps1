@@ -6,7 +6,8 @@ Push-Location $Root
 try {
   New-Item -Force -ItemType Directory -Path cache,artifacts | Out-Null
   $dist = (Resolve-Path dist).Path
-  $needed = @('bin/64bit/TchurchStudio.exe','bin/64bit/PrepararMedio.exe','bin/64bit/obs.dll',
+  $needed = @('bin/64bit/TchurchStudio.exe','bin/64bit/PrepararMedio.exe','bin/64bit/obs.dll','bin/64bit/ChatRelay.exe',
+              'data/tchurch/speech/Escucha.exe','data/tchurch/speech/libvosk.dll','data/tchurch/speech/es/am/final.mdl',
               'obs-plugins/64bit/win-dshow.dll','obs-plugins/64bit/win-capture.dll','obs-plugins/64bit/win-wasapi.dll',
               'obs-plugins/64bit/obs-ffmpeg.dll','obs-plugins/64bit/obs-browser.dll','data/tchurch/RV1909.json',
               'data/obs-plugins/win-dshow/obs-virtualcam-module64.dll','data/obs-plugins/win-dshow/obs-virtualcam-module32.dll')

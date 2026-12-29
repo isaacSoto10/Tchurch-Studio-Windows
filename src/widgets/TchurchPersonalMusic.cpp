@@ -37,7 +37,14 @@ void musicMuteChanged(void *context, calldata_t *event)
 	// The Windows monitor applies the source fader, but ignores its muted flag.
 	auto *source = static_cast<obs_source_t *>(context);
 	const bool muted = calldata_bool(event, "muted");
-	obs_source_set_monitoring_type(source, muted || !tcwin::headphones() ? OBS_MONITORING_TYPE_NONE : OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT);
+	if (muted) {
+		OBSDataAutoRelease meta=obs_source_get_private_settings(source);
+		obs_data_set_bool(meta, "monitorBeforeMute",obs_source_get_monitoring_type(source)!=OBS_MONITORING_TYPE_NONE);
+		obs_source_set_monitoring_type(source,OBS_MONITORING_TYPE_NONE);
+	} else {
+		OBSDataAutoRelease meta=obs_source_get_private_settings(source);
+		if (obs_data_get_bool(meta,"monitorBeforeMute")) obs_source_set_monitoring_type(source,OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT);
+	}
 }
 
 struct Controller {
@@ -213,7 +220,7 @@ struct Controller {
 		// libobs follows the configured monitor (including WASAPI default) and deduplicates active loopback.
 		if (obs_audio_monitoring_available()) {
 			signal_handler_connect(obs_source_get_signal_handler(input), "mute", musicMuteChanged, input.Get());
-			obs_source_set_monitoring_type(input, tcwin::headphones() ? OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT : OBS_MONITORING_TYPE_NONE);
+			obs_source_set_monitoring_type(input, tcwin::monitorMedia() ? OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT : OBS_MONITORING_TYPE_NONE);
 		}
 		return true;
 	}
