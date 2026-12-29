@@ -3941,6 +3941,7 @@ void InstallTchurchProduction(OBSBasic *main)
 {
 	new Desk(main);
 	tcwin::installDesk(main);
+	tcwin::installProducer(main);
 	QTimer::singleShot(0, main, [main] {
 		if (main->isVisible()) {
 			tchurch_open_home();

@@ -31,4 +31,8 @@ OBSSource playback();
 bool graphic(const QUrl &url);
 void hideGraphic();
 void note(const QString &message);
+void markClip();
+void installProducer(QMainWindow *);
+void openProducer(int index=0);
+bool showMessage(const QString &,const QString &,int seconds=0);
 }

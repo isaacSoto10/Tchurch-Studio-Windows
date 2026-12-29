@@ -30,5 +30,10 @@ int main(int argc, char **argv)
 	check(decidir("¿puedes mostrar el video?").accion.isEmpty(),"Pregunta");
 	check(decidir("inicia la transmisión").accion.isEmpty(),"No emitir por voz");
 	check(decidir("deja de escuchar").accion=="desactivar","Cancelar escucha");
+	for (auto entry:QList<QPair<QString,QString>>{{"productor con fuego","fuego"},
+		{"productor muestra juan tres dieciseis","cita"},{"leamos juan capítulo tres versículo dieciseis","cita"},
+		{"es un fuerte aplauso","confeti"},{"productor pausa el video","pausa"},
+		{"productor vuelve a cámara","solo"},{"productor deja de escuchar","desactivar"},{"inicia la transmisión",""}})
+		check(decidir(entry.first).accion==entry.second,entry.first);
 	return failures ? 1 : 0;
 }

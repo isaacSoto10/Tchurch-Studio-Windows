@@ -49,6 +49,7 @@ extern "C" void tchurch_broadcast_open_service(const char *section)
 	const auto key = QString::fromUtf8(section);
 	if (key == "music") return tcwin::pickMedia(true);
 	if (key == "media") return tcwin::pickMedia(false);
+	if (key == "templates") return tcwin::openProducer(2);
 	if (key == "prompter") return prompter();
 	if (key == "destinations") {
 		if (auto *action = studio()->findChild<QAction *>("action_Settings")) action->trigger();
@@ -76,11 +77,4 @@ extern "C" bool tchurch_broadcast_set_guest_visible(obs_scene_t *scene, obs_sour
 extern "C" void tchurch_preview_recording(const char *path)
 {
 	if (path && *path) QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromUtf8(path)));
-}
-extern "C" void tchurch_open_clips(const char *path)
-{
-	const QString file = path && *path ? QString::fromUtf8(path) :
-		QFileDialog::getOpenFileName(studio(), "Abrir grabación", QStandardPaths::writableLocation(QStandardPaths::MoviesLocation),
-			"Videos (*.mkv *.mp4 *.mov *.webm *.m4v)");
-	if (!file.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(file));
 }

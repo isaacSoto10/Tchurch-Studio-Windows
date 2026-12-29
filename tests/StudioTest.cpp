@@ -18,6 +18,7 @@
 #include <QPushButton>
 #include <QToolButton>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPointer>
 #include <QUrl>
@@ -90,6 +91,19 @@ void desk()
 	if (!strip || !window->findChild<QToolButton *>("tcAddTile") || !window->findChild<QWidget *>("tcStageHeader"))
 		return finish(false, "Faltan controles de la mesa guiada");
 	write("PASS Inicio y mesa de producción");
+	auto *producer = window->findChild<QPushButton *>("tcProducer");
+	if (!producer) return finish(false,"Falta el Productor");
+	producer->click();
+	auto *command=window->findChild<QLineEdit *>("tcCommand");
+	if (!command || !command->isVisible()) return finish(false,"El panel del Productor no abrió");
+	command->setText("Juan 3:16");
+	QMetaObject::invokeMethod(command,"returnPressed",Qt::DirectConnection);
+	window->grab().save(file("productor.png"));
+	auto *clear=window->findChild<QPushButton *>("tcRemoveGraphic");
+	if (!clear) return finish(false,"Faltan los controles de gráficos");
+	clear->click();
+	producer->click();
+	write("PASS Productor IA y control de gráficos");
 	const auto verse = productor::buscar("Juan 3:16");
 	const auto voiced = productor::decidir("Leamos Juan capítulo tres versículo dieciséis");
 	if (verse.texto.isEmpty() || !verse.ref.contains("RV1909")) return finish(false,"Biblia local");

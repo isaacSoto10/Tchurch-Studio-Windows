@@ -33,6 +33,8 @@ try {
     if (!(Test-Path $file)) {throw "Falta $file"}
   }
   Write-Host 'PASS Instalación y cámara virtual de 32 y 64 bits'
+  & "$install\data\tchurch\speech\Escucha.exe" --check
+  Write-Host "PASS Reconocedor de voz local y modelo de español cargados"
   $cmd = Get-ChildItem "$root\.engine\build_x64" -Filter 'studio-commands.exe' -File -Recurse | Select-Object -First 1
   if (!$cmd) {throw 'No se encontró la prueba de órdenes'}
   Copy-Item $cmd.FullName "$bin\studio-commands.exe"

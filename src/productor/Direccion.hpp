@@ -50,6 +50,10 @@ inline Decision decidir(const QString &frase, const QString &version = "RV1909")
     if (addressed && cue == "con el robot")
         return {"robot", {}, {}};
 
+    if (addressed && (cue == "con fuego" || cue == "con el fuego"))
+        return {"fuego", {}, {}};
+    if (cue == "es un fuerte aplauso") return {"confeti", {}, {}};
+
     struct Regla {
         const char *accion;
         QRegularExpression patron;

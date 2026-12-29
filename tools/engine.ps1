@@ -19,7 +19,9 @@ try {
   $qa = if ($env:GITHUB_ACTIONS -eq "true") {"ON"} else {"OFF"}
   cmake --preset windows-x64 "-DTCHURCH_VALIDATE=$qa" -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DENABLE_WHATSNEW=OFF -DVIRTUALCAM_GUID:STRING=37D8A790-39EA-4AB6-8BA0-F2F15F76E7F2
   if (!$ConfigureOnly) {
+    cmake --build --preset windows-x64 --config Release --target PrepararMedio Escucha --parallel 4 -- /nologo /verbosity:minimal
     cmake --build --preset windows-x64 --config Release --parallel 4 -- /nologo /verbosity:minimal
     cmake --install build_x64 --prefix "$Root/dist" --config Release --component Runtime
+    python "$Root/tools/voice.py" "$Root/dist/data/tchurch/speech"
   }
 } finally {Pop-Location}

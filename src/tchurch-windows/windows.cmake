@@ -42,3 +42,18 @@ if(TCHURCH_VALIDATE)
   target_compile_options(studio-commands PRIVATE /utf-8)
   target_link_libraries(studio-commands PRIVATE Qt::Core)
 endif()
+
+add_executable(Escucha tchurch-windows/Listen.cpp)
+target_compile_definitions(Escucha PRIVATE NOMINMAX)
+target_compile_options(Escucha PRIVATE /utf-8)
+install(TARGETS Escucha RUNTIME DESTINATION "data/tchurch/speech" COMPONENT Runtime)
+add_dependencies(obs-studio Escucha)
+target_sources(obs-studio PRIVATE tchurch-windows/Voice.cpp)
+
+target_sources(obs-studio PRIVATE tchurch-windows/Producer.cpp tchurch-windows/Account.cpp tchurch-windows/Secrets.cpp)
+target_link_libraries(obs-studio PRIVATE advapi32)
+
+# Windows.Data.Pdf needs standard coroutines with the Windows 11 SDK.
+set_target_properties(PrepararMedio PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES)
+target_compile_options(PrepararMedio PRIVATE /Zc:__cplusplus /Zc:char8_t- /permissive-)
+target_sources(obs-studio PRIVATE tchurch-windows/Clips.cpp)
