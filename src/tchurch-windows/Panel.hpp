@@ -36,7 +36,7 @@ QWidget#tcPanel QLineEdit:focus,QWidget#tcPanel QPlainTextEdit:focus,QWidget#tcP
 QWidget#tcPanel QCheckBox{background:transparent;color:#eceaf9;font-size:12px;spacing:6px}
 QWidget#tcPanel QCheckBox::indicator{width:15px;height:15px}
 QWidget#tcPanel QScrollArea,QWidget#tcPanel QWidget#tcSheet,QWidget#tcPanel QTabWidget::pane{background:transparent;border:0}
-QWidget#tcPanel QTabBar::tab{padding:8px 9px;font-size:12px;font-weight:600;color:#adb0c6;background:transparent;border:0;border-bottom:2px solid #373849}
+QWidget#tcPanel QTabBar::tab{padding:8px 7px;font-size:12px;font-weight:600;color:#adb0c6;background:transparent;border:0;border-bottom:2px solid #373849}
 QWidget#tcPanel QTabBar::tab:selected{color:#d5caff;border-bottom:2px solid #9d88ff}
 QWidget#tcPanel QFrame[role="card"]{background:#232532;border:1px solid #373848;border-radius:8px}
 QWidget#tcPanel QScrollBar:vertical{width:9px;background:transparent}

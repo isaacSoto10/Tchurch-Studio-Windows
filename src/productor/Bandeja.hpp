@@ -187,8 +187,12 @@ class Bandeja final : public QObject {
         const auto n = fila->count();
         banda->setFixedSize(n * 166 + qMax(0, n - 1) * 8, 124);
         banda->setVisible(n > 0);
-        if (auto *parent = banda->parentWidget())
+        if (auto *parent = banda->parentWidget()) {
+            parent->setProperty("mediaCards", n);
+            if (auto *prompt = parent->findChild<QLabel *>("tcEmpty"))
+                prompt->setVisible(n == 0 && prompt->property("noSources").toBool());
             parent->updateGeometry();
+        }
     }
     void descartar(const Ref &r) {
         if (!r || !items.contains(r))

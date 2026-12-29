@@ -126,8 +126,8 @@ class Bar final : public QWidget {
 			out.stop();
 			warning = "Cable detenido · revisa el dispositivo de escucha.";
 		}
-		auto label = name.isEmpty() ? QString("Sin dispositivo") : name;
-		QString line = QString("Escucho en %1").arg(label);
+		QString line = name.isEmpty() ? QString("Escucha local · sin dispositivo")
+					      : QString("Escucho en %1").arg(name);
 		if (out.stateOf() == ProgramOutput::Result::Ready) {
 			line += "   ·   Programa → " + nameFor(out.endpoint());
 		}

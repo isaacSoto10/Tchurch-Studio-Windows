@@ -83,6 +83,7 @@ void stop()
 }
 void inspect(int tries)
 {
+	static bool advanced = false;
 	auto *tray = window->findChild<QWidget *>("tcArchivosListos");
 	const auto tiles = tray ? tray->findChildren<QPushButton *>("tcVistaMedio") : QList<QPushButton *>{};
 	const auto manifest = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) +
@@ -93,7 +94,7 @@ void inspect(int tries)
 	const bool ready = tiles.size() == 2 && tiles[0]->isEnabled() && tiles[1]->isEnabled() &&
 			   !tiles[0]->accessibleName().startsWith("Reintentar") &&
 			   !tiles[1]->accessibleName().startsWith("Reintentar") &&
-			   tiles[1]->toolTip().contains("1 de 2");
+			   tiles[1]->toolTip().contains(advanced ? "2 de 2" : "1 de 2");
 	if ((!ready || !music) && tries > 0) {
 		QTimer::singleShot(500, window, [tries] { inspect(tries - 1); });
 		return;
@@ -102,6 +103,22 @@ void inspect(int tries)
 	if (!ready || !music) {
 		return finish(false, QString("Fila %1 / Música %2").arg(tiles.size()).arg(music));
 	}
+	if (!advanced) {
+		auto *tile = tiles[1]->parentWidget();
+		for (auto *button : tile->findChildren<QAbstractButton *>()) {
+			if (button->accessibleName() == "Siguiente diapositiva" && button->isEnabled()) {
+				advanced = true;
+				button->click();
+				QTimer::singleShot(600, window, [] { inspect(32); });
+				return;
+			}
+		}
+		return finish(false, "No se puede avanzar la presentación");
+	}
+	if (tiles[1]->parentWidget()->property("onStage").toBool()) {
+		return finish(false, "La diapositiva pasó a Programa sin una orden");
+	}
+	write("PASS Pasar a la segunda página fuera de Programa");
 	write("PASS Bandeja de foto y PDF separada de Música");
 	QToolButton *musicButton = nullptr;
 	for (auto *b : window->findChildren<QToolButton *>("tcRailButton")) {

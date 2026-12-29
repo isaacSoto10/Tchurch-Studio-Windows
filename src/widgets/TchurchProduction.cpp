@@ -2930,7 +2930,8 @@ void Desk::refresh()
 	}
 	updateSourceActions(active);
 	clearCards();
-	empty->setVisible(visuals.isEmpty());
+	empty->setProperty("noSources", visuals.isEmpty());
+	empty->setVisible(visuals.isEmpty() && !sourceStrip->property("mediaCards").toInt());
 	constexpr int cardWidth = 166;
 	for (int i = 0; i < visuals.size(); ++i) {
 		auto e = visuals[i];

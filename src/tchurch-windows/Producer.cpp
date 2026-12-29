@@ -496,7 +496,7 @@ class Producer final : public QObject {
 	{
 		dock = new QDockWidget("Productor IA", main);
 		dock->setObjectName("tcProducerDock");
-		dock->setMinimumWidth(278);
+		dock->setMinimumWidth(307);
 		dock->setAllowedAreas(Qt::RightDockWidgetArea | Qt::LeftDockWidgetArea);
 		auto *panel = new QWidget;
 		auto *body = ui::body(panel);
@@ -529,6 +529,7 @@ class Producer final : public QObject {
 		status = ui::label(body, "Listo para ensayar.", "notice");
 		status->setObjectName("tcProducerStatus");
 		tabs = new QTabWidget;
+		tabs->setUsesScrollButtons(false);
 		body->addWidget(tabs, 1);
 		QVBoxLayout *l;
 		tabs->addTab(ui::sheet(l), "Estudio");
