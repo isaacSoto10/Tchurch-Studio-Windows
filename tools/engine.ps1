@@ -16,7 +16,8 @@ python "$Root/tools/prepare.py" "$Src"
 Push-Location $Src
 try {
   cmake --version
-  cmake --preset windows-x64 -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DENABLE_WHATSNEW=OFF -DVIRTUALCAM_GUID:STRING=37D8A790-39EA-4AB6-8BA0-F2F15F76E7F2
+  $qa = if ($env:GITHUB_ACTIONS -eq "true") {"ON"} else {"OFF"}
+  cmake --preset windows-x64 "-DTCHURCH_VALIDATE=$qa" -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DENABLE_WHATSNEW=OFF -DVIRTUALCAM_GUID:STRING=37D8A790-39EA-4AB6-8BA0-F2F15F76E7F2
   if (!$ConfigureOnly) {
     cmake --build --preset windows-x64 --config Release --parallel 4 -- /nologo /verbosity:minimal
     cmake --install build_x64 --prefix "$Root/dist" --config Release --component Runtime

@@ -6,6 +6,7 @@
 #include <obs-frontend-api.h>
 #include <obs.hpp>
 #include <QAction>
+#include "Studio.hpp"
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
@@ -24,32 +25,6 @@ namespace {
 QString room;
 QMainWindow *studio() { return static_cast<QMainWindow *>(obs_frontend_get_main_window()); }
 
-void importMusic()
-{
-	const auto paths = QFileDialog::getOpenFileNames(studio(), "Añadir a Música", QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
-		"Audio (*.mp3 *.wav *.flac *.ogg *.aac *.m4a *.opus *.wma)");
-	if (paths.isEmpty()) return;
-	const auto dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Tchurch Studio Broadcast/Musica";
-	QDir().mkpath(dir);
-	const auto path = dir + "/playlist.json";
-	QFile input(path);
-	QJsonObject data;
-	if (input.open(QIODevice::ReadOnly)) data = QJsonDocument::fromJson(input.readAll()).object();
-	input.close();
-	auto list = data["tracks"].toArray();
-	for (const auto &p : paths) {
-		bool exists = false;
-		for (const auto &old : list)
-			exists |= !old.toObject()["path"].toString().compare(p, Qt::CaseInsensitive);
-		if (!exists && list.size() < 128)
-			list.append(QJsonObject{{"path", p}, {"title", QFileInfo(p).completeBaseName()}});
-	}
-	data["tracks"] = list;
-	QSaveFile file(path);
-	const auto out = QJsonDocument(data).toJson();
-	if (!file.open(QIODevice::WriteOnly) || file.write(out) != out.size() || !file.commit())
-		QMessageBox::warning(studio(), "Música", "No se pudieron guardar las pistas.");
-}
 void prompter()
 {
 	const auto id = "tcWindowsPrompter";
@@ -72,7 +47,8 @@ void prompter()
 extern "C" void tchurch_broadcast_open_service(const char *section)
 {
 	const auto key = QString::fromUtf8(section);
-	if (key == "music") return importMusic();
+	if (key == "music") return tcwin::pickMedia(true);
+	if (key == "media") return tcwin::pickMedia(false);
 	if (key == "prompter") return prompter();
 	if (key == "destinations") {
 		if (auto *action = studio()->findChild<QAction *>("action_Settings")) action->trigger();

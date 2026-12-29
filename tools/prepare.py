@@ -24,3 +24,6 @@ target = engine / "frontend"
 shutil.copytree(root / "src", target, dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns("*.user", ".DS_Store", "__pycache__"))
 shutil.copyfile(root / "assets/Studio.ico", target / "tchurch-windows/Studio.ico")
+shutil.copytree(root / "data", target / "tchurch-windows" / "data", dirs_exist_ok=True)
+shutil.copyfile(root / "tests/StudioTest.cpp", target / "tchurch-windows/StudioTest.cpp")
+shutil.copyfile(root / "tests/Commands.cpp", target / "tchurch-windows/Commands.cpp")

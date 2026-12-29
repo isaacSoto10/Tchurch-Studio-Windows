@@ -31,9 +31,25 @@ jobs:
           Get-ChildItem dist/obs-plugins/64bit -Name
           Get-ChildItem -Recurse dist -Filter "*virtualcam*" | Select-Object FullName
           if (!(Test-Path "dist/bin/64bit/TchurchStudio.exe")) {throw "Falta el ejecutable"}
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - name: Crear instalador y edición portátil
+        shell: pwsh
+        run: ./tools/package.ps1
+      - name: Instalar, ensayar, actualizar y desinstalar
+        shell: pwsh
+        run: ./tests/windows.ps1
+      - name: Evidencia del ensayo aislado
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Verificacion-Windows
+          path: evidence/
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: Instalador comprobado
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: Tchurch-Studio-Windows-x64
-          path: dist/
+          path: artifacts/
+          compression-level: 0
           retention-days: 3
           if-no-files-found: error

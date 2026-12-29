@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "TchurchProduction.hpp"
+#include "Studio.hpp"
 #include "TchurchHostControls.hpp"
 #include "TchurchCaptureWindows.hpp"
 #include "TchurchCueCamera.hpp"
@@ -1473,6 +1474,7 @@ class Desk final : public QObject {
 	}
 	OBSSource currentPlayback() const
 	{
+		if (auto video = tcwin::playback()) return video;
 		if (!guided || stopped || main->isMinimized()) {
 			return {};
 		}
@@ -1614,6 +1616,9 @@ class Desk final : public QObject {
 	}
 	void applyDesign(Layout mode)
 	{
+		if ((mode == Layout::Content || mode == Layout::CameraMedia) &&
+		    tcwin::takeLayout(mode == Layout::CameraMedia)) return;
+		tcwin::returnToCamera();
 		auto shown = editedScene();
 		OBSScene fromCue;
 		if (shown && isSceneCue(obs_scene_get_source(shown))) {
@@ -1934,43 +1939,7 @@ class Desk final : public QObject {
 			}
 		});
 	}
-	void file()
-	{
-		auto expected = editedScene();
-		if (!expected) {
-			return;
-		}
-		auto files = QFileDialog::getOpenFileNames(
-			main, "Añadir fotos, videos o audio", {},
-			"Multimedia (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.tiff *.avif *.mp4 *.mov *.m4v *.mkv *.webm *.avi *.mp3 *.m4a *.wav *.aac *.flac);;Todos los archivos (*)");
-		if (files.isEmpty()) {
-			return;
-		}
-		auto scene = writable(expected);
-		if (!scene) {
-			return;
-		}
-		bool added = false;
-		const QStringList images{"png", "jpg", "jpeg", "webp", "gif", "bmp", "tiff", "avif"};
-		for (const auto &path : files) {
-			QFileInfo f(path);
-			bool image = images.contains(f.suffix().toLower());
-			OBSDataAutoRelease settings = obs_data_create();
-			obs_data_set_string(settings, image ? "file" : "local_file", path.toUtf8().constData());
-			if (!image) {
-				obs_data_set_bool(settings, "is_local_file", true);
-				obs_data_set_bool(settings, "restart_on_activate", true);
-				obs_data_set_bool(settings, "close_when_inactive", true);
-				obs_data_set_bool(settings, "clear_on_media_end", false);
-			}
-			if (add(scene, latestType(image ? "image_source" : "ffmpeg_source"), f.fileName(), settings, true)) {
-				added = true;
-			}
-		}
-		if (added && scene.Get() != expected.Get()) {
-			switchScene(obs_scene_get_source(scene));
-		}
-	}
+	void file() { tcwin::pickMedia(); }
 	void applyBackground(const OBSScene &expected, const QString &kind, const QString &name, obs_data_t *settings)
 	{
 		if (!expected) {
@@ -2753,8 +2722,6 @@ void Desk::buildPersonalTools(QVBoxLayout *sidebar)
 		menu->clear();
 		const auto state = PersonalMusic::refresh();
 		if (!guided || !state.enabled) return;
-		menu->addAction("Añadir música…", this, [] { tchurch_broadcast_open_service("music"); });
-		menu->addSeparator();
 		auto *play = menu->addAction(state.playing ? "Pausar música" : "Reproducir música", this, [this] {
 			const auto result = PersonalMusic::toggle();
 			updatePersonalControls(result);
@@ -3973,6 +3940,7 @@ QLabel#tcEmpty{background:#fafafc;border:1px dashed #c6cad5;border-radius:6px;co
 void InstallTchurchProduction(OBSBasic *main)
 {
 	new Desk(main);
+	tcwin::installDesk(main);
 	QTimer::singleShot(0, main, [main] {
 		if (main->isVisible()) {
 			tchurch_open_home();
