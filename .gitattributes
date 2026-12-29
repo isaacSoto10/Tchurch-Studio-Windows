@@ -7,3 +7,5 @@
 *.bmp binary
 *.zip binary
 *.cmd text eol=crlf
+
+*.patch text eol=lf -whitespace

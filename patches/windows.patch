@@ -1,0 +1,506 @@
+diff --git a/frontend/CMakeLists.txt b/frontend/CMakeLists.txt
+index f0cde6b..0491e6f 100644
+--- a/frontend/CMakeLists.txt
++++ b/frontend/CMakeLists.txt
+@@ -73,6 +73,7 @@ target_sources(
+ 
+ if(OS_WINDOWS)
+   include(cmake/os-windows.cmake)
++  include(tchurch-windows/windows.cmake)
+ elseif(OS_MACOS)
+   include(cmake/os-macos.cmake)
+ elseif(OS_LINUX)
+@@ -112,4 +113,4 @@ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" PREFIX "Source Files" FILES ${ta
+ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" PREFIX "Header Files" FILES ${target_hpp_sources})
+ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" PREFIX "Qt Files" FILES ${target_qt_sources})
+ 
+-set_target_properties_obs(obs-studio PROPERTIES FOLDER frontend OUTPUT_NAME "$<IF:$<PLATFORM_ID:Windows>,obs64,obs>")
++set_target_properties_obs(obs-studio PROPERTIES FOLDER frontend OUTPUT_NAME "$<IF:$<PLATFORM_ID:Windows>,TchurchStudio,obs>")
+diff --git a/frontend/OBSApp.cpp b/frontend/OBSApp.cpp
+index 0d6d0e2..7cc378f 100644
+--- a/frontend/OBSApp.cpp
++++ b/frontend/OBSApp.cpp
+@@ -620,6 +620,11 @@ bool OBSApp::InitUserConfig(std::filesystem::path &userConfigLocation, uint32_t
+ 		return false;
+ 	}
+ 
++	if (!config_has_user_value(userConfig, "General", "Language")) {
++		config_set_string(userConfig, "General", "Language", "es-ES");
++		config_save_safe(userConfig, "tmp", nullptr);
++	}
++
+ 	MigrateLegacySettings(lastVersion);
+ 	InitUserConfigDefaults();
+ 
+@@ -912,6 +917,9 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
+ 	  profilerNameStore(store),
+ 	  appLaunchUUID_(QUuid::createUuid())
+ {
++	setApplicationDisplayName(QStringLiteral("Tchurch Studio"));
++	setOrganizationName(QStringLiteral("Tchurch"));
++	setOrganizationDomain(QStringLiteral("tchurchapp.com"));
+ 	installNativeEventFilter(new OBS::NativeEventFilter);
+ 
+ 	/* fix float handling */
+@@ -953,7 +961,7 @@ OBSApp::OBSApp(int &argc, char **argv, profiler_name_store_t *store)
+ 	sleepInhibitor = os_inhibit_sleep_create("OBS Video/audio");
+ 
+ #ifndef __APPLE__
+-	setWindowIcon(QIcon::fromTheme("obs", QIcon(":/res/images/obs.png")));
++	setWindowIcon(QIcon(":/tchurch/Studio.ico"));
+ #endif
+ 
+ 	setDesktopFileName("com.obsproject.Studio");
+diff --git a/frontend/cmake/windows/obs.rc.in b/frontend/cmake/windows/obs.rc.in
+index 6115c4e..4f95624 100644
+--- a/frontend/cmake/windows/obs.rc.in
++++ b/frontend/cmake/windows/obs.rc.in
+@@ -1,4 +1,4 @@
+-IDI_ICON1 ICON DISCARDABLE "cmake/windows/obs-studio.ico"
++IDI_ICON1 ICON DISCARDABLE "tchurch-windows/Studio.ico"
+ 
+ 1 VERSIONINFO
+ FILEVERSION ${OBS_VERSION_MAJOR},${OBS_VERSION_MINOR},${OBS_VERSION_PATCH},0
+@@ -7,12 +7,12 @@ BEGIN
+   BEGIN
+     BLOCK "040904B0"
+     BEGIN
+-      VALUE "CompanyName", "OBS"
+-      VALUE "FileDescription", "OBS Studio"
++      VALUE "CompanyName", "Tchurch"
++      VALUE "FileDescription", "Tchurch Studio"
+       VALUE "FileVersion", "${OBS_VERSION_CANONICAL}"
+-      VALUE "InternalName", "obs"
+-      VALUE "OriginalFilename", "obs"
+-      VALUE "ProductName", "OBS Studio"
++      VALUE "InternalName", "TchurchStudio"
++      VALUE "OriginalFilename", "TchurchStudio"
++      VALUE "ProductName", "Tchurch Studio"
+       VALUE "ProductVersion", "${OBS_VERSION_CANONICAL}"
+       VALUE "Comments", "Free and open source software for video recording and live streaming"
+       VALUE "LegalCopyright", "${OBS_LEGAL_COPYRIGHT}"
+diff --git a/frontend/utility/platform-windows.cpp b/frontend/utility/platform-windows.cpp
+index 1cb1ef0..6e8b81c 100644
+--- a/frontend/utility/platform-windows.cpp
++++ b/frontend/utility/platform-windows.cpp
+@@ -64,6 +64,10 @@ string GetDefaultVideoSavePath()
+ 
+ 	SHGetFolderPathW(NULL, CSIDL_MYVIDEO, NULL, SHGFP_TYPE_CURRENT, path_utf16);
+ 
++	wchar_t recording_dir[MAX_PATH];
++	if (swprintf_s(recording_dir, MAX_PATH, L"%s\\Tchurch Studio", path_utf16) > 0 &&
++	    (CreateDirectoryW(recording_dir, NULL) || GetLastError() == ERROR_ALREADY_EXISTS))
++		wcscpy_s(path_utf16, MAX_PATH, recording_dir);
+ 	os_wcs_to_utf8(path_utf16, wcslen(path_utf16), path_utf8, MAX_PATH);
+ 	return string(path_utf8);
+ }
+@@ -305,7 +309,7 @@ RunOnceMutex CheckIfAlreadyRunning(bool &already_running)
+ 	string name;
+ 
+ 	if (!portable_mode) {
+-		name = "OBSStudioCore";
++		name = "TchurchStudioBroadcast";
+ 	} else {
+ 		char path[500];
+ 		char absPath[512];
+diff --git a/frontend/widgets/OBSBasic.cpp b/frontend/widgets/OBSBasic.cpp
+index b6f5445..bc3f71a 100644
+--- a/frontend/widgets/OBSBasic.cpp
++++ b/frontend/widgets/OBSBasic.cpp
+@@ -18,6 +18,7 @@
+ ******************************************************************************/
+ 
+ #include "OBSBasic.hpp"
++#include "TchurchProduction.hpp"
+ #include "ui-config.h"
+ 
+ #include "ColorSelect.hpp"
+@@ -37,6 +38,7 @@
+ #include <dialogs/OBSBasicInteraction.hpp>
+ #include <dialogs/OBSBasicProperties.hpp>
+ #include <dialogs/OBSBasicTransform.hpp>
++#include "TchurchCameraBlur.hpp"
+ #include <models/SceneCollection.hpp>
+ #include <settings/OBSBasicSettings.hpp>
+ #include <utility/QuickTransition.hpp>
+@@ -596,7 +598,6 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new
+ 	UpdatePreviewOverflowSettings();
+ }
+ 
+-static const double scaled_vals[] = {1.0, 1.25, (1.0 / 0.75), 1.5, (1.0 / 0.6), 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 0.0};
+ 
+ #ifdef __APPLE__ // macOS
+ #define DEFAULT_CONTAINER "hybrid_mov"
+@@ -614,23 +615,8 @@ bool OBSBasic::InitBasicConfigDefaults()
+ 		return false;
+ 	}
+ 
+-	QScreen *primaryScreen = QGuiApplication::primaryScreen();
+-
+-	uint32_t cx = primaryScreen->size().width();
+-	uint32_t cy = primaryScreen->size().height();
+-
+-	cx *= devicePixelRatioF();
+-	cy *= devicePixelRatioF();
+-
+-	bool oldResolutionDefaults = config_get_bool(App()->GetUserConfig(), "General", "Pre19Defaults");
+-
+-	/* use 1920x1080 for new default base res if main monitor is above
+-	 * 1920x1080, but don't apply for people from older builds -- only to
+-	 * new users */
+-	if (!oldResolutionDefaults && (cx * cy) > (1920 * 1080)) {
+-		cx = 1920;
+-		cy = 1080;
+-	}
++	// New productions use the same 16:9 canvas as the Tchurch templates.
++	const uint32_t cx = 1920, cy = 1080;
+ 
+ 	bool changed = false;
+ 
+@@ -828,17 +814,7 @@ bool OBSBasic::InitBasicConfigDefaults()
+ 	config_set_default_bool(activeConfiguration, "Output", "NewSocketLoopEnable", false);
+ 	config_set_default_bool(activeConfiguration, "Output", "LowLatencyEnable", false);
+ 
+-	int i = 0;
+-	uint32_t scale_cx = cx;
+-	uint32_t scale_cy = cy;
+-
+-	/* use a default scaled resolution that has a pixel count no higher
+-	 * than 1280x720 */
+-	while (((scale_cx * scale_cy) > (1280 * 720)) && scaled_vals[i] > 0.0) {
+-		double scale = scaled_vals[i++];
+-		scale_cx = uint32_t(double(cx) / scale);
+-		scale_cy = uint32_t(double(cy) / scale);
+-	}
++	const uint32_t scale_cx = cx, scale_cy = cy;
+ 
+ 	config_set_default_uint(activeConfiguration, "Video", "OutputCX", scale_cx);
+ 	config_set_default_uint(activeConfiguration, "Video", "OutputCY", scale_cy);
+@@ -1081,6 +1057,7 @@ void OBSBasic::OBSInit()
+ 	CreateHotkeys();
+ 
+ 	InitPrimitives();
++	tchurch_register_camera_blur();
+ 
+ 	sceneDuplicationMode = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SceneDuplicationMode");
+ 	swapScenesMode = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SwapScenesMode");
+@@ -1284,7 +1261,9 @@ void OBSBasic::OBSInit()
+ 	disableColorSpaceConversion(this);
+ #endif
+ 
++#if !defined(__APPLE__) && !defined(_WIN32)
+ 	bool has_last_version = config_has_user_value(App()->GetAppConfig(), "General", "LastVersion");
++#endif
+ 	bool first_run = config_get_bool(App()->GetUserConfig(), "General", "FirstRun");
+ 
+ 	if (!first_run) {
+@@ -1292,9 +1271,11 @@ void OBSBasic::OBSInit()
+ 		config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
+ 	}
+ 
++#if !defined(__APPLE__) && !defined(_WIN32)
+ 	if (!first_run && !has_last_version && !Active()) {
+ 		QMetaObject::invokeMethod(this, "on_autoConfigure_triggered", Qt::QueuedConnection);
+ 	}
++#endif
+ 
+ #if (defined(_WIN32) || defined(__APPLE__)) && (OBS_RELEASE_CANDIDATE > 0 || OBS_BETA > 0)
+ 	/* Automatically set branch to "beta" the first time a pre-release build is run. */
+@@ -1304,7 +1285,7 @@ void OBSBasic::OBSInit()
+ 		config_save_safe(App()->GetAppConfig(), "tmp", nullptr);
+ 	}
+ #endif
+-	TimedCheckForUpdates();
++	// This distribution is updated via its own installer.
+ 
+ 	emit userSettingChanged("BasicWindow", "VerticalVolumeControl");
+ 
+@@ -1350,7 +1331,7 @@ void OBSBasic::OBSInit()
+ #endif
+ 
+ #if defined(_WIN32) || defined(__APPLE__)
+-	if (App()->IsUpdaterDisabled()) {
++	if (ui->actionCheckForUpdates) {
+ 		ui->actionCheckForUpdates->setEnabled(false);
+ #if defined(_WIN32)
+ 		ui->actionRepair->setEnabled(false);
+@@ -1368,6 +1349,7 @@ void OBSBasic::OBSInit()
+ 	}
+ 
+ 	UpdatePreviewProgramIndicators();
++	InstallTchurchProduction(this);
+ 	OnFirstLoad();
+ 
+ 	if (!hideWindowOnStart) {
+@@ -2127,12 +2109,7 @@ void OBSBasic::UpdateTitleBar()
+ 	const char *profile = config_get_string(App()->GetUserConfig(), "Basic", "Profile");
+ 	const char *sceneCollection = config_get_string(App()->GetUserConfig(), "Basic", "SceneCollection");
+ 
+-	name << "OBS ";
+-	if (previewProgramMode) {
+-		name << "Studio ";
+-	}
+-
+-	name << App()->GetVersionString(false);
++	name << "Tchurch Studio";
+ 	if (safe_mode) {
+ 		name << " (" << Str("TitleBar.SafeMode") << ")";
+ 	}
+diff --git a/frontend/widgets/OBSBasicPreview.cpp b/frontend/widgets/OBSBasicPreview.cpp
+index 4fcd3f5..cb199ea 100644
+--- a/frontend/widgets/OBSBasicPreview.cpp
++++ b/frontend/widgets/OBSBasicPreview.cpp
+@@ -576,7 +576,7 @@ void OBSBasicPreview::mousePressEvent(QMouseEvent *event)
+ 		setCursor(Qt::ArrowCursor);
+ 	}
+ 
+-	if (locked) {
++	if (IsEditingLocked()) {
+ 		OBSQTDisplay::mousePressEvent(event);
+ 		return;
+ 	}
+@@ -749,7 +749,7 @@ void OBSBasicPreview::mouseReleaseEvent(QMouseEvent *event)
+ 		setCursor(Qt::OpenHandCursor);
+ 	}
+ 
+-	if (locked) {
++	if (IsEditingLocked()) {
+ 		OBSQTDisplay::mouseReleaseEvent(event);
+ 		return;
+ 	}
+@@ -1615,7 +1615,7 @@ void OBSBasicPreview::mouseMoveEvent(QMouseEvent *event)
+ 		return;
+ 	}
+ 
+-	if (locked) {
++	if (IsEditingLocked()) {
+ 		return;
+ 	}
+ 
+@@ -2182,7 +2182,7 @@ bool OBSBasicPreview::DrawSelectionBox(float x1, float y1, float x2, float y2, g
+ 
+ void OBSBasicPreview::DrawOverflow()
+ {
+-	if (locked) {
++	if (IsEditingLocked()) {
+ 		return;
+ 	}
+ 
+@@ -2216,7 +2216,7 @@ void OBSBasicPreview::DrawOverflow()
+ 
+ void OBSBasicPreview::DrawSceneEditing()
+ {
+-	if (locked) {
++	if (IsEditingLocked()) {
+ 		return;
+ 	}
+ 
+@@ -2479,7 +2479,7 @@ static void RenderSpacingHelper(int sourceIndex, vec3 &start, vec3 &end, vec3 &v
+ 
+ void OBSBasicPreview::DrawSpacingHelpers()
+ {
+-	if (locked) {
++	if (IsEditingLocked()) {
+ 		return;
+ 	}
+ 
+diff --git a/frontend/widgets/OBSBasicPreview.hpp b/frontend/widgets/OBSBasicPreview.hpp
+index fa22cf1..8b797f9 100644
+--- a/frontend/widgets/OBSBasicPreview.hpp
++++ b/frontend/widgets/OBSBasicPreview.hpp
+@@ -4,6 +4,7 @@
+ 
+ #include <graphics/matrix4.h>
+ 
++#include <atomic>
+ #include <mutex>
+ 
+ #define ITEM_LEFT (1 << 0)
+@@ -37,6 +38,9 @@ class OBSBasicPreview : public OBSQTDisplay {
+ 	friend class SourceTree;
+ 	friend class SourceTreeItem;
+ 
++public:
++	enum class FramingMode { Native, Clean, Editing };
++
+ private:
+ 	obs_sceneitem_crop startCrop;
+ 	vec2 startItemPos;
+@@ -68,6 +72,7 @@ private:
+ 	bool mouseOverItems = false;
+ 	bool cropping = false;
+ 	bool locked = false;
++	std::atomic<FramingMode> framingMode{FramingMode::Native};
+ 	bool scrollMode = false;
+ 	bool fixedScaling = false;
+ 	bool selectionBox = false;
+@@ -144,6 +149,13 @@ public:
+ 	inline void SetLocked(bool newLockedVal) { locked = newLockedVal; }
+ 	inline void ToggleLocked() { locked = !locked; }
+ 	inline bool Locked() const { return locked; }
++	void SetFramingMode(FramingMode mode) { framingMode.store(mode); }
++	bool IsCleanFraming() const { return framingMode.load() == FramingMode::Clean; }
++	bool IsEditingLocked() const
++	{
++		const auto mode = framingMode.load();
++		return mode == FramingMode::Native ? Locked() : mode == FramingMode::Clean;
++	}
+ 
+ 	inline void SetFixedScaling(bool newFixedScalingVal)
+ 	{
+diff --git a/frontend/widgets/OBSBasic_Preview.cpp b/frontend/widgets/OBSBasic_Preview.cpp
+index 79e458d..622ea01 100644
+--- a/frontend/widgets/OBSBasic_Preview.cpp
++++ b/frontend/widgets/OBSBasic_Preview.cpp
+@@ -180,7 +180,7 @@ void OBSBasic::RenderMain(void *data, uint32_t, uint32_t)
+ 	uint32_t targetCX = window->previewCX;
+ 	uint32_t targetCY = window->previewCY;
+ 
+-	if (window->drawSafeAreas) {
++	if (window->drawSafeAreas && !window->ui->preview->IsCleanFraming()) {
+ 		RenderSafeAreas(window->actionSafeMargin, targetCX, targetCY);
+ 		RenderSafeAreas(window->graphicsSafeMargin, targetCX, targetCY);
+ 		RenderSafeAreas(window->fourByThreeSafeMargin, targetCX, targetCY);
+@@ -329,7 +329,7 @@ static bool nudge_callback(obs_scene_t *, obs_sceneitem_t *item, void *param)
+ 
+ void OBSBasic::Nudge(int dist, MoveDir dir)
+ {
+-	if (ui->preview->Locked()) {
++	if (ui->preview->IsEditingLocked()) {
+ 		return;
+ 	}
+ 
+diff --git a/frontend/widgets/OBSBasic_SceneCollections.cpp b/frontend/widgets/OBSBasic_SceneCollections.cpp
+index fbbcc37..a8cd30d 100644
+--- a/frontend/widgets/OBSBasic_SceneCollections.cpp
++++ b/frontend/widgets/OBSBasic_SceneCollections.cpp
+@@ -1044,9 +1044,14 @@ void OBSBasic::CreateDefaultScene(bool firstStart)
+ 
+ 	OBSSceneAutoRelease scene = obs_scene_create(Str("Basic.Scene"));
+ 
++#if defined(__APPLE__) || defined(_WIN32)
++	// The guided desk lets the operator choose the microphone explicitly.
++	UNUSED_PARAMETER(firstStart);
++#else
+ 	if (firstStart) {
+ 		CreateFirstRunSources();
+ 	}
++#endif
+ 
+ 	SetCurrentScene(scene, true);
+ 
+diff --git a/libobs/util/platform-windows.c b/libobs/util/platform-windows.c
+index df4efb7..45859a2 100644
+--- a/libobs/util/platform-windows.c
++++ b/libobs/util/platform-windows.c
+@@ -400,7 +400,16 @@ static int os_get_path_internal(char *dst, size_t size, const char *name, int fo
+ {
+ 	wchar_t path_utf16[MAX_PATH];
+ 
+-	SHGetFolderPathW(NULL, folder, NULL, SHGFP_TYPE_CURRENT, path_utf16);
++	if (FAILED(SHGetFolderPathW(NULL, folder, NULL, SHGFP_TYPE_CURRENT, path_utf16)))
++		return -1;
++	if (folder == CSIDL_APPDATA) {
++		static const wchar_t subdir[] = L"\\Tchurch Studio Broadcast";
++		if (wcslen(path_utf16) + _countof(subdir) > MAX_PATH)
++			return -1;
++		wcscat_s(path_utf16, MAX_PATH, subdir);
++		if (!CreateDirectoryW(path_utf16, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
++			return -1;
++	}
+ 
+ 	if (os_wcs_to_utf8(path_utf16, 0, dst, size) != 0) {
+ 		if (!name || !*name) {
+@@ -423,7 +432,16 @@ static char *os_get_path_ptr_internal(const char *name, int folder)
+ 	wchar_t path_utf16[MAX_PATH];
+ 	struct dstr path;
+ 
+-	SHGetFolderPathW(NULL, folder, NULL, SHGFP_TYPE_CURRENT, path_utf16);
++	if (FAILED(SHGetFolderPathW(NULL, folder, NULL, SHGFP_TYPE_CURRENT, path_utf16)))
++		return NULL;
++	if (folder == CSIDL_APPDATA) {
++		static const wchar_t subdir[] = L"\\Tchurch Studio Broadcast";
++		if (wcslen(path_utf16) + _countof(subdir) > MAX_PATH)
++			return NULL;
++		wcscat_s(path_utf16, MAX_PATH, subdir);
++		if (!CreateDirectoryW(path_utf16, NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
++			return NULL;
++	}
+ 
+ 	os_wcs_to_utf8_ptr(path_utf16, 0, &ptr);
+ 	dstr_init_move_array(&path, ptr);
+diff --git a/plugins/obs-outputs/rtmp-stream.c b/plugins/obs-outputs/rtmp-stream.c
+index 12469f6..1b6ec9f 100644
+--- a/plugins/obs-outputs/rtmp-stream.c
++++ b/plugins/obs-outputs/rtmp-stream.c
+@@ -697,7 +697,7 @@ static void *send_thread(void *data)
+ 	bool encode_error = os_atomic_load_bool(&stream->encode_error);
+ 
+ 	if (disconnected(stream)) {
+-		info("Disconnected from %s", stream->path.array);
++		info("Disconnected from RTMP destination");
+ 	} else if (encode_error) {
+ 		info("Encoder error, disconnecting");
+ 		send_footers(stream); // Y2023 spec
+@@ -1169,7 +1169,7 @@ static int try_connect(struct rtmp_stream *stream)
+ 		return OBS_OUTPUT_BAD_PATH;
+ 	}
+ 
+-	info("Connecting to RTMP URL %s...", stream->path.array);
++	info("Connecting to RTMP destination...");
+ 
+ 	// free any existing RTMP TLS context
+ 	RTMP_TLS_Free(&stream->rtmp);
+@@ -1224,7 +1224,7 @@ static int try_connect(struct rtmp_stream *stream)
+ 
+ 	char ip_address[INET6_ADDRSTRLEN] = {0};
+ 	netif_addr_to_str(&stream->rtmp.m_sb.sb_addr, ip_address, INET6_ADDRSTRLEN);
+-	info("Connection to %s (%s) successful", stream->path.array, ip_address);
++	info("Connection to RTMP destination (%s) successful", ip_address);
+ 
+ 	return init_send(stream);
+ }
+@@ -1527,7 +1527,7 @@ static void *connect_thread(void *data)
+ 
+ 	if (ret != OBS_OUTPUT_SUCCESS) {
+ 		obs_output_signal_stop(stream->output, ret);
+-		info("Connection to %s failed: %d", stream->path.array, ret);
++		info("Connection to RTMP destination failed: %d", ret);
+ 	}
+ 
+ 	if (!stopping(stream))
+diff --git a/plugins/win-dshow/virtualcam-module/virtualcam-module.cpp b/plugins/win-dshow/virtualcam-module/virtualcam-module.cpp
+index 23e0ee4..3e4e3e3 100644
+--- a/plugins/win-dshow/virtualcam-module/virtualcam-module.cpp
++++ b/plugins/win-dshow/virtualcam-module/virtualcam-module.cpp
+@@ -159,7 +159,7 @@ static bool RegServers(bool reg)
+ 	}
+ 
+ 	if (reg) {
+-		return RegServer(CLSID_OBS_VirtualVideo, L"OBS Virtual Camera", file);
++		return RegServer(CLSID_OBS_VirtualVideo, L"Tchurch Studio Camera", file);
+ 	} else {
+ 		return UnregServer(CLSID_OBS_VirtualVideo);
+ 	}
+@@ -183,7 +183,7 @@ static bool RegFilters(bool reg)
+ 		rf2.cPins = 1;
+ 		rf2.rgPins = &AMSPinVideo;
+ 
+-		hr = fm->RegisterFilter(CLSID_OBS_VirtualVideo, L"OBS Virtual Camera", &moniker,
++		hr = fm->RegisterFilter(CLSID_OBS_VirtualVideo, L"Tchurch Studio Camera", &moniker,
+ 					&CLSID_VideoInputDeviceCategory, nullptr, &rf2);
+ 		if (FAILED(hr)) {
+ 			return false;
+diff --git a/shared/obs-shared-memory-queue/shared-memory-queue.c b/shared/obs-shared-memory-queue/shared-memory-queue.c
+index 2a6b6cb..bd1bae9 100644
+--- a/shared/obs-shared-memory-queue/shared-memory-queue.c
++++ b/shared/obs-shared-memory-queue/shared-memory-queue.c
+@@ -2,7 +2,7 @@
+ #include "shared-memory-queue.h"
+ #include "tiny-nv12-scale.h"
+ 
+-#define VIDEO_NAME L"OBSVirtualCamVideo"
++#define VIDEO_NAME L"TchurchStudioVirtualCamVideo"
+ 
+ enum queue_type {
+ 	SHARED_QUEUE_TYPE_VIDEO,

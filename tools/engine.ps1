@@ -12,12 +12,13 @@ if (!(Test-Path "$Src/.git")) {
 }
 if ((git -C $Src rev-parse HEAD) -ne $pin) {throw 'La revisión del motor no coincide.'}
 git -C $Src -c core.autocrlf=false -c core.longpaths=true submodule update --init --recursive --depth 1 --jobs 4
+python "$Root/tools/prepare.py" "$Src"
 Push-Location $Src
 try {
   cmake --version
-  cmake --preset windows-x64 -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DENABLE_AUTOUPDATE=OFF
+  cmake --preset windows-x64 -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DENABLE_WHATSNEW=OFF -DVIRTUALCAM_GUID:STRING=37D8A790-39EA-4AB6-8BA0-F2F15F76E7F2
   if (!$ConfigureOnly) {
     cmake --build --preset windows-x64 --config Release --parallel 4 -- /nologo /verbosity:minimal
-    cmake --install build_x64 --prefix "$Root/dist" --config Release
+    cmake --install build_x64 --prefix "$Root/dist" --config Release --component Runtime
   }
 } finally {Pop-Location}

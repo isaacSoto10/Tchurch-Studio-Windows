@@ -18,12 +18,22 @@ jobs:
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version
           Get-CimInstance Win32_VideoController | Select-Object Name
           Get-PSDrive -Name D
-      - name: Configurar motor y dependencias
+          Get-Command iscc,makensis,cl,ffmpeg -ErrorAction SilentlyContinue
+          Get-ChildItem "C:/Program Files (x86)" -Name | Where-Object {$_ -match "Inno|NSIS"}
+      - name: Compilar estudio nativo
         shell: pwsh
-        run: ./tools/engine.ps1 -ConfigureOnly
-      - name: Verificar el entorno
+        run: ./tools/engine.ps1
+      - name: Revisar el paquete
         shell: pwsh
         run: |
-          Get-ChildItem .engine/.deps -Name
-          Get-ChildItem .engine/build_x64 -Name
           Get-PSDrive -Name D
+          Get-ChildItem dist/bin/64bit -Name
+          Get-ChildItem dist/obs-plugins/64bit -Name
+          Get-ChildItem -Recurse dist -Filter "*virtualcam*" | Select-Object FullName
+          if (!(Test-Path "dist/bin/64bit/TchurchStudio.exe")) {throw "Falta el ejecutable"}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Tchurch-Studio-Windows-x64
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
